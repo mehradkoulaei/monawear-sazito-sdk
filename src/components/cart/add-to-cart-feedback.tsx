@@ -27,43 +27,52 @@ SOFTWARE.
 */
 
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import type { CartProduct } from "@sazito/client-sdk";
 import { Check, Minus, Plus, RotateCcw, ShoppingBag, Trash2 } from "lucide-react";
 import { cn, formatNumber } from "@/lib/utils";
 import { useCart } from "./cart-provider";
 
 export type AddToCartStatus = "idle" | "pending" | "success" | "error";
+type CartOperation = "add" | "update" | "remove";
+
+const operationFeedback = {
+  add: { pending: "در حال افزودن…", success: "به سبد اضافه شد", error: "افزودن انجام نشد", Icon: ShoppingBag },
+  update: { pending: "در حال تغییر تعداد…", success: "تعداد تغییر کرد", error: "تعداد تغییر نکرد", Icon: ShoppingBag },
+  remove: { pending: "در حال حذف…", success: "از سبد حذف شد", error: "حذف انجام نشد", Icon: Trash2 },
+} as const;
 
 const subscribeToContext = () => () => {};
 const emptyServerCart = () => null;
 
-export function useAddToCartFeedback(variantId?: number, inline = true) {
+export function useAddToCartFeedback(variantId?: number, inline = true, cartLine?: CartProduct) {
   const { add, update, remove, getCartSnapshot, busy } = useCart();
   // Streamed product cards hydrate against the same empty cart used on the server.
   const hydratedCart = useSyncExternalStore(subscribeToContext, getCartSnapshot, emptyServerCart);
-  const matching = inline && variantId ? hydratedCart?.items.filter((item) => item.productVariantId === variantId) : undefined;
-  const line = matching?.length === 1 && !matching[0].bookingAttributes && !Object.keys(matching[0].formAttributes ?? {}).length
-    ? matching[0] : undefined;
-  const [status, setStatus] = useState<AddToCartStatus>("idle");
+  const matching = !cartLine && inline && variantId ? hydratedCart?.items.filter((item) => item.productVariantId === variantId) : undefined;
+  const line = cartLine ?? (matching?.length === 1 && !matching[0].bookingAttributes && !Object.keys(matching[0].formAttributes ?? {}).length
+    ? matching[0] : undefined);
+  const [action, setAction] = useState<{ operation: CartOperation; status: AddToCartStatus; variantId?: number }>({ operation: "add", status: "idle" });
+  const status = action.variantId === variantId ? action.status : "idle";
   const [preview, setPreview] = useState<{ variantId: number; quantity: number } | null>(null);
   const inFlight = useRef(false);
 
   useEffect(() => {
-    if (status !== "success" && status !== "error") return;
-    const timeout = window.setTimeout(() => setStatus("idle"), 1600);
+    if (action.status !== "success" && action.status !== "error") return;
+    const timeout = window.setTimeout(() => setAction({ operation: "add", status: "idle" }), 1600);
     return () => window.clearTimeout(timeout);
-  }, [status]);
+  }, [action]);
 
-  const mutate = async (request: () => Promise<boolean>, next?: { variantId: number; quantity: number }) => {
+  const mutate = async (operation: CartOperation, id: number, request: () => Promise<boolean>, nextQuantity?: number) => {
     if (inFlight.current || busy) return false;
     inFlight.current = true;
-    setStatus("pending");
-    if (next) setPreview(next);
+    setAction({ operation, status: "pending", variantId: id });
+    if (nextQuantity !== undefined) setPreview({ variantId: id, quantity: nextQuantity });
     try {
       const done = await request();
-      setStatus(done ? "success" : "error");
+      setAction({ operation, status: done ? "success" : "error", variantId: id });
       return done;
     } catch {
-      setStatus("error");
+      setAction({ operation, status: "error", variantId: id });
       return false;
     } finally {
       setPreview(null);
@@ -75,23 +84,28 @@ export function useAddToCartFeedback(variantId?: number, inline = true) {
   const shownPreview = preview?.variantId === variantId ? preview : null;
   return {
     status,
+    operation: action.operation,
     busy,
     quantity: shownPreview?.quantity ?? confirmedQuantity,
     confirmedQuantity,
     addWithFeedback: (id: number, count?: number, attributes?: Record<string, unknown>) => {
       const canPreview = inline && id === variantId && !attributes && (!matching?.length || !!line);
       return mutate(
+        "add",
+        id,
         () => add(id, count, attributes, !inline),
-        canPreview ? { variantId: id, quantity: confirmedQuantity + (count ?? 1) } : undefined,
+        canPreview ? confirmedQuantity + (count ?? 1) : undefined,
       );
     },
     changeQuantity: (count: number) => {
       if (!line || count === line.quantity) return Promise.resolve(false);
       return mutate(
+        count === 0 ? "remove" : "update",
+        line.productVariantId,
         () => count === 0
           ? remove(line.id, line.productVariantId)
           : update(line.id, line.productVariantId, count),
-        { variantId: line.productVariantId, quantity: count },
+        count,
       );
     },
   };
@@ -109,7 +123,7 @@ export function CartQuantityAction({ feedback, min = 1, max = 99, available = tr
   className?: string;
   children: ReactNode;
 }) {
-  const { quantity, confirmedQuantity, status, busy, changeQuantity } = feedback;
+  const { quantity, confirmedQuantity, status, operation, busy, changeQuantity } = feedback;
   const inCart = quantity > 0;
   const previousQuantity = useRef(quantity);
   const wrapper = useRef<HTMLDivElement>(null);
@@ -172,7 +186,7 @@ export function CartQuantityAction({ feedback, min = 1, max = 99, available = tr
       previousFaceWidth.current = wrapper.current?.querySelector<HTMLElement>(":scope > button, .cart-stepper")?.offsetWidth ?? 0;
     }}>
       <span className="sr-only" role="status">
-        {pending ? "در حال ثبت تغییر در سبد خرید" : status === "error" ? "تغییر سبد ثبت نشد" : confirmedQuantity > 0 ? `${formatNumber(confirmedQuantity)} عدد در سبد خرید` : ""}
+        {status !== "idle" ? operationFeedback[operation][status] : confirmedQuantity > 0 ? `${formatNumber(confirmedQuantity)} عدد در سبد خرید` : ""}
       </span>
       {inCart ? (
         <div className={cn("cart-stepper", compact && "cart-stepper-compact")} role="group" aria-label="تعداد در سبد خرید" aria-busy={pending}>
@@ -194,22 +208,19 @@ export function CartQuantityAction({ feedback, min = 1, max = 99, available = tr
   );
 }
 
-const feedback = {
-  pending: { label: "در حال افزودن…", Icon: ShoppingBag },
-  success: { label: "به سبد اضافه شد", Icon: Check },
-  error: { label: "تلاش دوباره", Icon: RotateCcw },
-} as const;
-
-export function AddToCartFeedback({ status, label, compact = false }: {
+export function AddToCartFeedback({ status, operation = "add", label, compact = false }: {
   status: AddToCartStatus;
+  operation?: CartOperation;
   label: string;
   compact?: boolean;
 }) {
-  const state = status === "idle" ? { label, Icon: compact ? Plus : ShoppingBag } : feedback[status];
+  const action = operationFeedback[operation];
+  const text = status === "idle" ? label : action[status];
+  const Icon = status === "idle" ? (compact ? Plus : ShoppingBag) : status === "success" ? Check : status === "error" ? RotateCcw : action.Icon;
   return (
     <span key={status} className="cart-add-feedback" data-status={status}>
-      <state.Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-      <span>{state.label}</span>
+      <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+      <span>{text}</span>
     </span>
   );
 }

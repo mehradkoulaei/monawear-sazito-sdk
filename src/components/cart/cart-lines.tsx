@@ -1,41 +1,56 @@
 "use client";
+
 import Link from "next/link";
+import type { CartProduct } from "@sazito/client-sdk";
+import { Trash2 } from "lucide-react";
 import { ProductImage } from "@/components/products/product-image";
-import { Minus, Plus, Trash2 } from "lucide-react";
-import { useCart } from "./cart-provider";
 import { attrValue } from "@/lib/product";
-import { formatNumber, formatPrice, toPath } from "@/lib/utils";
+import { formatPrice, toPath } from "@/lib/utils";
+import { AddToCartFeedback, CartQuantityAction, useAddToCartFeedback } from "./add-to-cart-feedback";
+import { useCart } from "./cart-provider";
 
 export function CartLines({ onNavigate }: { onNavigate?: () => void }) {
-  const { cart, update, remove, busy } = useCart();
-  const items = cart?.items ?? [];
+  const { cart } = useCart();
   return (
     <ul className="divide-y">
-      {items.map((it) => {
-        const max = it.product.hasMaxOrder ? it.product.maxOrderQuantity : undefined;
-        return (
-          <li key={it.id} className="flex gap-4 py-4">
-            <Link href={toPath(it.product.url)} onClick={onNavigate} className="relative h-28 w-20 shrink-0 overflow-hidden bg-muted">
-              {it.product.image?.url && <ProductImage src={it.product.image.url} alt={it.product.image.alt || it.product.name} sizes="80px" className="object-cover" />}
-            </Link>
-            <div className="flex min-w-0 flex-1 flex-col">
-              <Link href={toPath(it.product.url)} onClick={onNavigate} className="line-clamp-2 text-sm font-medium">{it.product.name}</Link>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {it.product.attributes.filter((a) => a.attributeType === "differentiator").map((a) => `${a.name}: ${attrValue(a)}`).join("، ")}
-              </p>
-              <div className="mt-auto flex items-center justify-between gap-2 pt-3">
-                <div className="flex items-center border">
-                  <button aria-label="کاهش" disabled={busy || it.quantity <= 1} onClick={() => update(it.id, it.productVariantId, it.quantity - 1)} className="grid h-8 w-8 place-items-center disabled:opacity-40"><Minus className="h-3.5 w-3.5" /></button>
-                  <span className="w-8 text-center text-sm" aria-live="polite">{formatNumber(it.quantity)}</span>
-                  <button aria-label="افزایش" disabled={busy || (max !== undefined && it.quantity >= max)} onClick={() => update(it.id, it.productVariantId, it.quantity + 1)} className="grid h-8 w-8 place-items-center disabled:opacity-40"><Plus className="h-3.5 w-3.5" /></button>
-                </div>
-                <div className="text-sm font-semibold">{formatPrice(it.lineTotal)}</div>
-                <button aria-label="حذف" disabled={busy} onClick={() => remove(it.id, it.productVariantId)} className="p-2 text-muted-foreground hover:text-destructive"><Trash2 className="h-4 w-4" /></button>
-              </div>
-            </div>
-          </li>
-        );
-      })}
+      {cart?.items.map((item) => <CartLine key={item.id} item={item} onNavigate={onNavigate} />)}
     </ul>
+  );
+}
+
+function CartLine({ item, onNavigate }: { item: CartProduct; onNavigate?: () => void }) {
+  const { product } = item;
+  const feedback = useAddToCartFeedback(item.productVariantId, true, item);
+  const min = product.minOrderQuantity || 1;
+  const max = product.hasMaxOrder ? (product.maxOrderQuantity ?? Infinity) : Infinity;
+  const href = toPath(product.url);
+
+  return (
+    <li className="flex gap-3 py-4 sm:gap-4">
+      <Link href={href} onClick={onNavigate} className="relative h-28 w-20 shrink-0 overflow-hidden bg-muted">
+        {product.image?.url && <ProductImage src={product.image.url} alt={product.image.alt || product.name} sizes="80px" className="object-cover" />}
+      </Link>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <Link href={href} onClick={onNavigate} className="line-clamp-2 text-sm font-medium">{product.name}</Link>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {product.attributes.filter((attribute) => attribute.attributeType === "differentiator").map((attribute) => `${attribute.name}: ${attrValue(attribute)}`).join("، ")}
+        </p>
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
+          <div className="flex items-center gap-1">
+            <CartQuantityAction feedback={feedback} min={min} max={max} compact className="h-9">
+              <button type="button" disabled className="border border-border/70 bg-card text-xs text-burgundy">
+                <AddToCartFeedback status={feedback.status} operation={feedback.operation} label="حذف از سبد خرید" compact />
+              </button>
+            </CartQuantityAction>
+            {feedback.quantity > min && (
+              <button type="button" aria-label="حذف کالا از سبد خرید" disabled={feedback.busy || feedback.status === "pending"} onClick={() => void feedback.changeQuantity(0)} className="grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-destructive disabled:opacity-40">
+                <Trash2 size={16} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+          <span className="text-sm font-semibold">{formatPrice(item.lineTotal)}</span>
+        </div>
+      </div>
+    </li>
   );
 }

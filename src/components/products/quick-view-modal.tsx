@@ -7,6 +7,7 @@ import type { ProductListItem } from "@sazito/client-sdk";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { ProductImage } from "./product-image";
 import { AddToCartFeedback, CartQuantityAction, useAddToCartFeedback } from "@/components/cart/add-to-cart-feedback";
+import { InstallmentOffer } from "@/components/checkout/installment-offer";
 import { selectedVariant, variantAvailable, variantChoiceGroups, variantLabel, variantMatches } from "@/lib/product";
 import { cn, discountPercent, formatNumber, formatPrice, toPath } from "@/lib/utils";
 import { siteConfig } from "@/config/site";
@@ -37,6 +38,8 @@ export function QuickViewModal({ product, open, onOpenChange }: QuickViewModalPr
   const [selectedVariantId, setSelectedVariantId] = React.useState<number | null>(null);
   const [imgIdx, setImgIdx] = React.useState(0);
   const [lightbox, setLightbox] = React.useState(false);
+  const [showChoiceError, setShowChoiceError] = React.useState(false);
+  const choiceTarget = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     if (open) return;
@@ -44,12 +47,21 @@ export function QuickViewModal({ product, open, onOpenChange }: QuickViewModalPr
     setSel({});
     setSelectedVariantId(null);
     setImgIdx(0);
+    setShowChoiceError(false);
   }, [open]);
 
   const chosenVariant = selectedVariant(variants, groups, sel, selectedVariantId);
   const availableVariants = React.useMemo(() => variants.filter(variantAvailable).sort((a, b) => a.price - b.price), [variants]);
   const preview = chosenVariant ?? availableVariants[0];
-  const needsChoice = !chosenVariant && !!preview && (!groups.length || groups.some(({ name }) => !sel[name]));
+  const missingGroups = groups.filter(({ name }) => !sel[name]);
+  const missingSize = missingGroups.find(({ name }) => /سایز|اندازه|size/i.test(name));
+  const missingGroup = missingSize ?? missingGroups[0];
+  const needsChoice = !chosenVariant && !!preview && (!groups.length || !!missingGroup);
+  const choiceError = showChoiceError && needsChoice && (
+    <p role="alert" className="text-xs font-semibold leading-5 text-destructive">
+      {missingSize ? "لطفا سایز مورد نظر خود را انتخاب بفرمائید" : "لطفاً گزینهٔ مورد نظر خود را انتخاب کنید."}
+    </p>
+  );
   // Sync image when chosen variant has an associated imageId
   React.useEffect(() => {
     if (!chosenVariant?.imageId) return;
@@ -65,8 +77,9 @@ export function QuickViewModal({ product, open, onOpenChange }: QuickViewModalPr
     : 99;
 
   const isAvailable = !!chosenVariant && variantAvailable(chosenVariant);
-  const price = preview?.price;
-  const originalPrice = preview?.originalPrice;
+  const canPressAdd = isAvailable || needsChoice;
+  const price = canPressAdd ? preview?.price : undefined;
+  const originalPrice = canPressAdd ? preview?.originalPrice : undefined;
   const fromPrice = !chosenVariant && availableVariants.some((variant) => variant.price !== price);
   const pct = discountPercent(price, originalPrice);
   const needsForm = !!product.dynamicFormId || !!chosenVariant?.dynamicFormId;
@@ -75,6 +88,16 @@ export function QuickViewModal({ product, open, onOpenChange }: QuickViewModalPr
   const adding = status === "pending";
 
   const handleAddToCart = async () => {
+    if (needsChoice) {
+      setShowChoiceError(true);
+      const target = choiceTarget.current;
+      target?.querySelector<HTMLButtonElement>("button:not(:disabled):not([data-unavailable])")?.focus({ preventScroll: true });
+      target?.scrollIntoView({
+        block: "center",
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      });
+      return;
+    }
     if (!chosenVariant || !isAvailable || needsForm || adding || cartBusy) return;
     await addWithFeedback(chosenVariant.id, min);
   };
@@ -95,12 +118,13 @@ export function QuickViewModal({ product, open, onOpenChange }: QuickViewModalPr
       <DialogContent
         title={product.name}
         hideTitle
-        className="block w-[94%] max-w-md md:max-w-3xl lg:max-w-4xl h-[86vh] md:h-auto md:max-h-[90vh] p-3.5 sm:p-5 md:p-6 rounded-2xl border border-border/80 shadow-2xl overflow-hidden"
+        style={{ translate: "-50% -50%" }}
+        className="block max-h-[88dvh] w-[94%] max-w-md translate-x-0 translate-y-0 overflow-y-auto overscroll-contain rounded-2xl border border-border/80 p-3.5 shadow-2xl sm:p-5 md:max-w-3xl md:p-6 lg:max-w-4xl"
       >
-        <div className="flex flex-col md:grid md:grid-cols-[1.1fr_1fr] md:gap-7 h-full md:h-auto justify-between md:justify-start md:items-start">
+        <div className="flex flex-col gap-4 md:grid md:grid-cols-[1.1fr_minmax(0,1fr)] md:items-start md:gap-7">
           {/* Gallery Column */}
           <div className="flex flex-col gap-2 md:gap-3 flex-1 min-h-0 md:flex-initial md:w-full">
-            <div className="group/image relative flex-1 md:flex-initial md:aspect-square w-full min-h-[180px] overflow-hidden rounded-xl border border-border/70 bg-white">
+            <div className="group/image relative aspect-[5/4] max-h-[35dvh] min-h-36 w-full overflow-hidden rounded-xl border border-border/70 bg-white md:aspect-square md:max-h-none">
               {/* Clickable Image Area for Fullscreen Zoom */}
               <button
                 type="button"
@@ -191,7 +215,7 @@ export function QuickViewModal({ product, open, onOpenChange }: QuickViewModalPr
               )}
 
               {/* Status Badge on Image */}
-              {!isAvailable ? (
+              {!canPressAdd ? (
                 <div className="absolute start-2.5 top-2.5 md:start-3 md:top-3 z-10">
                   <span className="inline-flex items-center rounded-md bg-zinc-900/80 px-2 py-0.5 md:px-2.5 md:py-1 text-[11px] md:text-xs font-medium text-white backdrop-blur-xs">
                     ناموجود
@@ -250,12 +274,12 @@ export function QuickViewModal({ product, open, onOpenChange }: QuickViewModalPr
               </div>
 
               {/* Price Banner */}
-              <div className="flex items-center justify-between rounded-xl border border-border/70 bg-card/60 px-3 py-2 md:p-3.5 shadow-2xs">
+              {price !== undefined && <div className="flex items-center justify-between rounded-xl border border-border/70 bg-card/60 px-3 py-2 md:p-3.5 shadow-2xs">
                 <div className="flex items-center gap-2 md:flex-col md:items-start md:gap-0.5">
                   <span className="text-[10px] md:text-[11px] font-medium text-muted-foreground">قیمت:</span>
                   <div className="flex items-baseline gap-1 md:gap-1.5">
                     <span className="text-base sm:text-lg md:text-2xl font-bold text-burgundy tabular-nums">
-                      {price !== undefined ? `${fromPrice ? "از " : ""}${formatNumber(Math.round(price / siteConfig.priceDivisor))}` : "—"}
+                      {fromPrice ? "از " : ""}{formatNumber(Math.round(price / siteConfig.priceDivisor))}
                     </span>
                     <span className="text-[11px] md:text-sm font-medium text-burgundy/80">
                       {siteConfig.currencyLabel}
@@ -273,13 +297,14 @@ export function QuickViewModal({ product, open, onOpenChange }: QuickViewModalPr
                     </span>
                   </div>
                 )}
-              </div>
+              </div>}
+              {price !== undefined && !fromPrice && <InstallmentOffer price={price} className="max-sm:gap-1.5 max-sm:px-2" />}
 
               {/* Options selection */}
               {groups.length > 0 ? (
                 <div className="space-y-1.5 md:space-y-2.5">
                   {groups.map((g) => (
-                    <div key={g.name} className="space-y-1">
+                    <div key={g.name} ref={g === missingGroup ? choiceTarget : undefined} className="space-y-1">
                       <div className="flex items-center justify-between text-xs">
                         <div className="flex items-center gap-1.5">
                           <span className="font-semibold text-foreground text-xs md:text-sm">
@@ -298,6 +323,7 @@ export function QuickViewModal({ product, open, onOpenChange }: QuickViewModalPr
                           <span>راهنمای سایز</span>
                         </Link>
                       </div>
+                      {g === missingGroup && choiceError}
 
                       <div className="flex flex-wrap gap-1.5 md:gap-2">
                         {g.values.map((v) => {
@@ -312,8 +338,9 @@ export function QuickViewModal({ product, open, onOpenChange }: QuickViewModalPr
                             <button
                               key={v.value}
                               type="button"
+                              data-unavailable={!isAvail || undefined}
                               aria-label={isAvail ? v.value : `${v.value}، ناموجود برای این ترکیب`}
-                              onClick={() => setSel({ ...sel, [g.name]: v.value })}
+                              onClick={() => { setShowChoiceError(false); setSel((current) => ({ ...current, [g.name]: v.value })); }}
                               className={cn(
                                 "inline-flex h-8 min-w-10 md:h-10 md:min-w-14 items-center justify-center rounded-lg md:rounded-xl border px-3 md:px-4 text-xs md:text-sm font-semibold tabular-nums shadow-2xs transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burgundy/40",
                                 isSelected
@@ -333,7 +360,7 @@ export function QuickViewModal({ product, open, onOpenChange }: QuickViewModalPr
                   ))}
                 </div>
               ) : variants.length > 1 ? (
-                <div className="space-y-1 md:space-y-2">
+                <div ref={choiceTarget} className="space-y-1 md:space-y-2">
                   <div className="flex items-center justify-between text-xs">
                     <label className="font-semibold text-foreground text-xs md:text-sm">
                       انتخاب مدل:
@@ -347,6 +374,7 @@ export function QuickViewModal({ product, open, onOpenChange }: QuickViewModalPr
                       <span>راهنمای سایز</span>
                     </Link>
                   </div>
+                  {choiceError}
                   <div className="flex flex-wrap gap-1.5 md:gap-2">
                     {variants.map((v) => {
                       const isSelected = v.id === chosenVariant?.id;
@@ -357,6 +385,7 @@ export function QuickViewModal({ product, open, onOpenChange }: QuickViewModalPr
                           type="button"
                           disabled={!isAvail}
                           onClick={() => {
+                            setShowChoiceError(false);
                             setSelectedVariantId(v.id);
                           }}
                           className={cn(
@@ -453,13 +482,13 @@ export function QuickViewModal({ product, open, onOpenChange }: QuickViewModalPr
                       type="button"
                       onClick={handleAddToCart}
                       aria-busy={adding}
-                      disabled={!isAvailable || adding || cartBusy}
+                    disabled={!canPressAdd || adding || cartBusy}
                       className={cn(
                         "flex h-10 md:h-11 flex-1 items-center justify-center gap-2 rounded-lg md:rounded-xl bg-burgundy px-4 text-xs md:text-sm font-semibold text-white shadow-xs mona-press hover:bg-burgundy/90 disabled:cursor-not-allowed disabled:opacity-50",
                         (adding || cartBusy) && "cursor-wait"
                       )}
                     >
-                      {isAvailable ? <AddToCartFeedback status={status} label="افزودن به سبد خرید" /> : "ناموجود"}
+                      {canPressAdd ? <AddToCartFeedback status={status} operation={cartFeedback.operation} label="افزودن به سبد خرید" /> : "ناموجود"}
                     </button>
                   </CartQuantityAction>
                 )}

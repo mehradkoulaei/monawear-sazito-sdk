@@ -313,7 +313,7 @@ export function ProductExperience({ product, productDetails, productId, path, fo
                     : "bg-muted text-muted-foreground border border-border/80 cursor-not-allowed hover:bg-muted"
                 )}
               >
-                {canPressAdd ? <AddToCartFeedback status={status} label="افزودن به سبد خرید" /> : "ناموجود"}
+                {canPressAdd ? <AddToCartFeedback status={status} operation={cartFeedback.operation} label="افزودن به سبد خرید" /> : "ناموجود"}
               </Button>
             </CartQuantityAction>
           </div>
@@ -402,7 +402,7 @@ export function ProductExperience({ product, productDetails, productId, path, fo
                       : "bg-muted text-muted-foreground border border-border/80 cursor-not-allowed"
                   )}
                 >
-                  {canPressAdd ? <AddToCartFeedback status={status} label="افزودن به سبد" /> : "ناموجود"}
+                  {canPressAdd ? <AddToCartFeedback status={status} operation={cartFeedback.operation} label="افزودن به سبد" /> : "ناموجود"}
                 </Button>
               </CartQuantityAction>
             </div>

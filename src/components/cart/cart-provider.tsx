@@ -97,8 +97,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       }
       return ok;
     },
-    update: (id, variantId, count) => run(() => sazitoFetch<Cart>("cart/update-item", { body: { cartProductId: id, variantId, count } })),
-    remove: (id, variantId) => run(() => sazitoFetch<Cart>("cart/remove-item", { body: { cartProductId: id, variantId } })),
+    update: (id, variantId, count) => run(() => sazitoFetch<Cart>("cart/update-item", { body: { cartProductId: id, variantId, count } }), "تعداد تغییر کرد"),
+    remove: (id, variantId) => run(() => sazitoFetch<Cart>("cart/remove-item", { body: { cartProductId: id, variantId } }), "از سبد حذف شد"),
     refresh: () => qc.invalidateQueries({ queryKey: KEY }),
   };
   return <Ctx.Provider value={value}>{children}{confirmation && <AddConfirmation key={confirmation.sequence} item={confirmation.item} quantity={confirmation.quantity} onClose={() => setConfirmation(null)} />}</Ctx.Provider>;

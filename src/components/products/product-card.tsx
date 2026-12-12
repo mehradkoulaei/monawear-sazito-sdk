@@ -131,7 +131,7 @@ export function ProductCard({
                 status === "pending" && "cursor-wait opacity-80"
               )}
             >
-              <AddToCartFeedback status={status} label="افزودن به سبد" compact />
+              <AddToCartFeedback status={status} operation={cartFeedback.operation} label="افزودن به سبد" compact />
             </button>
           </CartQuantityAction>
         ) : (
