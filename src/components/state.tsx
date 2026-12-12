@@ -5,9 +5,11 @@ import type { SazitoError } from "@sazito/client-sdk";
 export function ErrorState({
   error,
   title = "دریافت اطلاعات ممکن نشد",
+  retryPath,
 }: {
   error?: SazitoError;
   title?: string;
+  retryPath?: string;
 }) {
   const notConfigured = error?.status === 503;
   return (
@@ -24,6 +26,9 @@ export function ErrorState({
             ? "فروشگاه موقتاً در دسترس نیست. لطفاً کمی بعد دوباره تلاش کنید."
             : "لطفاً چند لحظه بعد دوباره تلاش کنید."}
         </p>
+        {retryPath && <form action={retryPath} className="mt-4">
+          <button type="submit" className="mona-press rounded-lg bg-burgundy px-4 py-2 text-sm text-white">تلاش دوباره</button>
+        </form>}
       </div>
     </div>
   );

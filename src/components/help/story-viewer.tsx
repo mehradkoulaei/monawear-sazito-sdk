@@ -6,50 +6,28 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight, Pause, Play, X, RotateCcw } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { formatNumber } from "@/lib/utils";
-import { STORY_STORAGE_KEY } from "./story-rail";
-
-const SLIDES = [
-  "/images/size-story/slide-1.webp",
-  "/images/size-story/slide-2.webp",
-  "/images/size-story/slide-3.webp",
-  "/images/size-story/slide-4.webp",
-  "/images/size-story/slide-5.webp",
-];
-
-const DESCRIPTIONS = [
-  "روش اندازه‌گیری دور سینه، کمر و باسن با متر خیاطی؛ متر را صاف و بدون فشار نگه دارید.",
-  "جدول اندازه‌های سایز ۳۶ تا ۵۰ مونا؛ اندازه‌های خود را با جدول و اطلاعات همان محصول مقایسه کنید.",
-  "راهنمای فری سایز، L، XL و بیگ سایز؛ فیت هر مدل ممکن است متفاوت باشد، توضیحات همان محصول را بررسی کنید.",
-  "راهنمای انتخاب بین دو سایز و تفاوت اندازهٔ بالاتنه و پایین‌تنه؛ پیش از خرید جدول همان مدل را بررسی کنید.",
-  "چک‌لیست پیش از خرید: اندازه‌گیری بدن، مقایسه با جدول، بررسی سایز همان محصول و انتخاب بین دو سایز.",
-];
+import { STORIES, type StoryId, type StoryProgress } from "./story-data";
 
 const DURATION = 6000;
 const VIEWED_THRESHOLD = 0.8;
 
-interface SizeStoryProps {
+interface StoryViewerProps {
   onClose: () => void;
   triggerRef: RefObject<HTMLButtonElement | null>;
-  initialIndex?: number;
-  seenSlides?: boolean[];
-  onSeenChange?: (seen: boolean[]) => void;
+  initialStoryIndex: number;
+  seen: StoryProgress | null;
+  markViewed: (story: StoryId, index: number) => void;
 }
 
-export function SizeStory({
-  onClose,
-  triggerRef,
-  initialIndex = 0,
-  seenSlides,
-  onSeenChange,
-}: SizeStoryProps) {
-  const [index, setIndex] = useState(
-    Math.max(0, Math.min(initialIndex, SLIDES.length - 1))
-  );
-  const [seen, setSeen] = useState<boolean[]>(
-    seenSlides && seenSlides.length === SLIDES.length
-      ? seenSlides
-      : Array(SLIDES.length).fill(false)
-  );
+export function StoryViewer({ onClose, triggerRef, initialStoryIndex, seen, markViewed }: StoryViewerProps) {
+  const [{ storyIndex, index }, setPosition] = useState(() => {
+    const firstUnviewed = seen?.[STORIES[initialStoryIndex].id]?.findIndex((value) => !value) ?? -1;
+    return { storyIndex: initialStoryIndex, index: Math.max(0, firstUnviewed) };
+  });
+  const story = STORIES[storyIndex];
+  const slide = story.slides[index];
+  const canGoNext = index < story.slides.length - 1 || storyIndex < STORIES.length - 1;
+  const canGoBack = index > 0 || storyIndex > 0;
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -67,46 +45,22 @@ export function SizeStory({
 
   const isPaused = userPaused || holding || hidden || !loaded || failed;
 
-  const markViewed = useCallback(
-    (slideIdx: number) => {
-      setSeen((prev) => {
-        if (prev[slideIdx]) return prev;
-        const next = [...prev];
-        next[slideIdx] = true;
-        try {
-          localStorage.setItem(STORY_STORAGE_KEY, JSON.stringify(next));
-        } catch {
-          /* Storage is optional */
-        }
-        onSeenChange?.(next);
-        return next;
-      });
-    },
-    [onSeenChange]
-  );
-
-  const nextSlide = useCallback(() => {
-    if (index < SLIDES.length - 1) {
-      setLoaded(false);
-      setFailed(false);
-      setIndex((prev) => prev + 1);
-    }
-  }, [index]);
-
-  const prevSlide = useCallback(() => {
-    if (index > 0) {
-      setLoaded(false);
-      setFailed(false);
-      setIndex((prev) => prev - 1);
-    }
-  }, [index]);
-
-  const goToSlide = useCallback((targetIndex: number) => {
-    if (targetIndex < 0 || targetIndex >= SLIDES.length) return;
+  const goToSlide = useCallback((targetStory: number, targetIndex: number) => {
+    if (targetStory === storyIndex && targetIndex === index) return;
     setLoaded(false);
     setFailed(false);
-    setIndex(targetIndex);
-  }, []);
+    setPosition({ storyIndex: targetStory, index: targetIndex });
+  }, [index, storyIndex]);
+
+  const nextSlide = useCallback(() => {
+    if (index < story.slides.length - 1) goToSlide(storyIndex, index + 1);
+    else if (canGoNext) goToSlide(storyIndex + 1, 0);
+  }, [canGoNext, goToSlide, index, story.slides.length, storyIndex]);
+
+  const prevSlide = () => {
+    if (index > 0) goToSlide(storyIndex, index - 1);
+    else if (canGoBack) goToSlide(storyIndex - 1, STORIES[storyIndex - 1].slides.length - 1);
+  };
 
   // Sync visibility and prefers-reduced-motion
   useEffect(() => {
@@ -134,14 +88,13 @@ export function SizeStory({
     };
   }, []);
 
-  // Preload next slide
+  const nextImage = story.slides[index + 1]?.src ?? STORIES[storyIndex + 1]?.slides[0].src;
   useEffect(() => {
-    if (index + 1 < SLIDES.length) {
-      const img = new window.Image();
-      img.decoding = "async";
-      img.src = SLIDES[index + 1];
-    }
-  }, [index]);
+    if (!nextImage) return;
+    const img = new window.Image();
+    img.decoding = "async";
+    img.src = nextImage;
+  }, [nextImage]);
 
   // Reset timer on slide change
   useEffect(() => {
@@ -151,7 +104,7 @@ export function SizeStory({
     if (progressRef.current) {
       progressRef.current.style.transform = "scaleX(0)";
     }
-  }, [index]);
+  }, [index, storyIndex]);
 
   // Unified timer loop
   useEffect(() => {
@@ -175,18 +128,13 @@ export function SizeStory({
 
       if (fraction >= VIEWED_THRESHOLD && !markedRef.current) {
         markedRef.current = true;
-        markViewed(index);
+        markViewed(story.id, index);
       }
 
       if (fraction >= 1) {
-        markViewed(index);
-        if (index < SLIDES.length - 1) {
-          setLoaded(false);
-          setFailed(false);
-          setIndex((prev) => prev + 1);
-        } else {
-          setUserPaused(true);
-        }
+        markViewed(story.id, index);
+        if (canGoNext) nextSlide();
+        else setUserPaused(true);
         return;
       }
 
@@ -195,7 +143,7 @@ export function SizeStory({
 
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [index, isPaused, markViewed]);
+  }, [canGoNext, index, isPaused, markViewed, nextSlide, story.id]);
 
   // Gesture handlers: Touch
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
@@ -252,14 +200,14 @@ export function SizeStory({
     setHolding(false);
   };
 
-  const label = DESCRIPTIONS[index];
-
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent
-        title="استوری راهنمای سایز"
+        title={`استوری ${story.title}`}
         hideTitle
         className="mona-size-story"
+        lang="fa"
+        dir="rtl"
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           triggerRef.current?.focus();
@@ -274,7 +222,7 @@ export function SizeStory({
             event.preventDefault();
             prevSlide();
           }
-          if (event.key === " ") {
+          if (event.key === " " && event.target instanceof HTMLElement && !event.target.closest("button, a")) {
             event.preventDefault();
             setUserPaused((prev) => !prev);
           }
@@ -284,7 +232,7 @@ export function SizeStory({
           {/* Desktop navigation: Previous (Right side in RTL) */}
           <button
             type="button"
-            disabled={index === 0}
+            disabled={!canGoBack}
             onClick={prevSlide}
             className="mona-story-nav-btn mona-story-nav-prev"
             aria-label="استوری قبلی"
@@ -308,23 +256,23 @@ export function SizeStory({
               <div
                 className="mona-story-progress-list"
                 role="group"
-                aria-label="بخش‌های راهنمای سایز"
+                aria-label={`بخش‌های استوری ${story.title}`}
               >
-                {SLIDES.map((_, i) => (
+                {story.slides.map((_, i) => (
                   <button
                     key={i}
                     type="button"
                     className="mona-story-progress-segment"
                     onClick={() => {
                       setUserPaused(true);
-                      goToSlide(i);
+                      goToSlide(storyIndex, i);
                     }}
-                    aria-label={`نمایش بخش ${formatNumber(i + 1)}${seen[i] ? "، دیده‌شده" : ""}`}
+                    aria-label={`نمایش بخش ${formatNumber(i + 1)}${seen?.[story.id]?.[i] ? "، دیده‌شده" : ""}`}
                     aria-current={index === i ? "step" : undefined}
                   >
                     <span className="mona-story-progress-track">
                       <span
-                        key={`${index}-${i}`}
+                        key={`${story.id}-${index}-${i}`}
                         ref={index === i ? progressRef : undefined}
                         className="mona-story-progress-fill"
                         style={{
@@ -340,16 +288,16 @@ export function SizeStory({
               <div className="mona-story-header">
                 <div className="mona-story-profile">
                   <Image
-                    src="/images/size-story/cover.webp"
+                    src={story.cover}
                     alt=""
                     width={36}
                     height={36}
                     className="mona-story-avatar"
                   />
                   <div>
-                    <strong className="mona-story-head-title">راهنمای سایز 🤎</strong>
+                    <strong className="mona-story-head-title">{story.title}</strong>
                     <p className="caption-5 mona-story-head-sub" aria-live="polite">
-                      بخش {formatNumber(index + 1)} از {formatNumber(SLIDES.length)}
+                      بخش {formatNumber(index + 1)} از {formatNumber(story.slides.length)}
                     </p>
                   </div>
                 </div>
@@ -390,9 +338,9 @@ export function SizeStory({
 
               {!failed && (
                 <Image
-                  key={`${index}-${retry}`}
-                  src={SLIDES[index]}
-                  alt={label}
+                  key={`${story.id}-${index}-${retry}`}
+                  src={slide.src}
+                  alt={slide.alt}
                   fill
                   unoptimized
                   sizes="(max-width: 560px) 100vw, 430px"
@@ -425,7 +373,7 @@ export function SizeStory({
               )}
 
               {/* Invisible Tap Zones: RTL (Left = Next, Right = Prev) */}
-              {index < SLIDES.length - 1 && (
+              {canGoNext && (
                 <div
                   className="mona-story-zone mona-story-zone-next"
                   aria-hidden="true"
@@ -437,7 +385,7 @@ export function SizeStory({
                 />
               )}
 
-              {index > 0 && (
+              {canGoBack && (
                 <div
                   className="mona-story-zone mona-story-zone-prev"
                   aria-hidden="true"
@@ -453,12 +401,11 @@ export function SizeStory({
             {/* Footer CTA */}
             <div className="mona-story-footer">
               <Link
-                href="/size-guide"
+                href={story.href}
                 onClick={onClose}
                 className="mona-story-cta"
-                aria-label="مشاهده راهنمای کامل سایزبندی و انتخاب سایز"
               >
-                مشاهده راهنمای سایزبندی و انتخاب سایز 📏
+                {story.cta}
               </Link>
             </div>
           </div>
@@ -466,7 +413,7 @@ export function SizeStory({
           {/* Desktop navigation: Next (Left side in RTL) */}
           <button
             type="button"
-            disabled={index === SLIDES.length - 1}
+            disabled={!canGoNext}
             onClick={nextSlide}
             className="mona-story-nav-btn mona-story-nav-next"
             aria-label="استوری بعدی"

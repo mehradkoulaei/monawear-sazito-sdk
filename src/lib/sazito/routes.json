@@ -264,6 +264,17 @@
   "ui": "Remove line from cart"
  },
  {
+  "path": "/api/sazito/checkout/bootstrap",
+  "method": "POST",
+  "module": "checkout",
+  "operation": "bootstrap",
+  "sdk": "cart.get, invoices.refresh or invoices.create",
+  "upstream": "GET /api/v2/carts/0, then POST /api/v2/invoices or /api/v2/invoices/{id}/refresh",
+  "auth": "either",
+  "cache": "none",
+  "ui": "Load the current cart and prepare its invoice at checkout"
+ },
+ {
   "path": "/api/sazito/invoices/create",
   "method": "POST",
   "module": "invoices",

@@ -9,12 +9,13 @@ const AddConfirmation = dynamic(() => import("./add-confirmation").then((module)
 
 interface CartCtx {
   cart: Cart | null;
+  getCartSnapshot: () => Cart | null;
   count: number;
   isLoading: boolean;
   busy: boolean;
   open: boolean;
   setOpen: (o: boolean) => void;
-  add: (variantId: number, count?: number, formAttributes?: Record<string, unknown>) => Promise<boolean>;
+  add: (variantId: number, count?: number, formAttributes?: Record<string, unknown>, showConfirmation?: boolean) => Promise<boolean>;
   update: (cartProductId: number | string, variantId: number, count: number) => Promise<boolean>;
   remove: (cartProductId: number | string, variantId: number) => Promise<boolean>;
   refresh: () => void;
@@ -33,6 +34,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const { toast } = useToast();
   const [open, setOpen] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
+  const inFlight = React.useRef(false);
   const [confirmation, setConfirmation] = React.useState<{ item: CartProduct; quantity: number; sequence: number } | null>(null);
   const additionSequence = React.useRef(0);
 
@@ -47,38 +49,45 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const run = React.useCallback(
     async (fn: () => Promise<ApiResult<Cart>>, okMsg?: string) => {
+      if (inFlight.current) return false;
+      inFlight.current = true;
       setBusy(true);
-      const r = await fn();
-      setBusy(false);
-      if (r.error) {
-        toast(errorText(r.error), "error");
-        qc.invalidateQueries({ queryKey: KEY });
-        return false;
+      try {
+        const r = await fn();
+        if (r.error) {
+          toast(errorText(r.error), "error");
+          qc.invalidateQueries({ queryKey: KEY });
+          return false;
+        }
+        qc.setQueryData(KEY, r.data);
+        if (okMsg) toast(okMsg, "success");
+        return true;
+      } finally {
+        inFlight.current = false;
+        setBusy(false);
       }
-      qc.setQueryData(KEY, r.data);
-      if (okMsg) toast(okMsg, "success");
-      return true;
     },
     [qc, toast],
   );
 
   const value: CartCtx = {
     cart: q.data ?? null,
+    getCartSnapshot: () => qc.getQueryData<Cart | null>(KEY) ?? null,
     count: (q.data?.items ?? []).reduce((s, i) => s + i.quantity, 0),
     isLoading: q.isLoading,
     busy,
     open,
     setOpen,
-    add: async (variantId, count = 1, formAttributes) => {
-      const hasCart = !!q.data;
-      const previous = new Map((q.data?.items ?? []).map((item) => [String(item.id), item.quantity]));
+    add: async (variantId, count = 1, formAttributes, showConfirmation = true) => {
+      const current = qc.getQueryData<Cart | null>(KEY);
+      const previous = showConfirmation ? new Map((current?.items ?? []).map((item) => [String(item.id), item.quantity])) : null;
       const ok = await run(
         () =>
-          hasCart
+          current
             ? sazitoFetch<Cart>("cart/add-item", { body: { variantId, count, formAttributes } })
             : sazitoFetch<Cart>("cart/create", { body: { variants: [{ id: variantId, count, formAttributes }] } }),
       );
-      if (ok) {
+      if (ok && previous) {
         const updated = qc.getQueryData<Cart>(KEY);
         const added = updated?.items.find((item) => item.productVariantId === variantId && item.quantity > (previous.get(String(item.id)) ?? 0));
         if (added) {

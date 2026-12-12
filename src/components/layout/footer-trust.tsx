@@ -1,149 +1,109 @@
-import React from "react";
+import type { ReactNode } from "react";
 import Image from "next/image";
-import { ShieldCheck, ExternalLink } from "lucide-react";
+import { INSTALLMENT_PROVIDERS, InstallmentProviderMark } from "@/components/checkout/installment-provider-mark";
+import { PaymentGatewayMark } from "@/components/checkout/payment-gateway-mark";
+import { siteConfig } from "@/config/site";
 
-export interface TrustItem {
-  id: string;
+interface TrustItem {
   name: string;
-  subtitle: string;
+  description: string;
   href: string;
-  title: string;
-  ariaLabel: string;
-  imageSrc: string;
-  referrerPolicy?: React.HTMLAttributeReferrerPolicy;
+  label: string;
+  mark: ReactNode;
 }
 
-export const TRUST_ITEMS: TrustItem[] = [
+const installmentLinks = {
+  snapppayment: "https://app.snapppay.ir/merchant-detail?merchant_name=mona-wear&referrer=MAIN&section=Search_Suggestion_Page",
+  torobpaypayment: "https://torobpay.com/shop/339356",
+  digipaypayment: siteConfig.installmentGuidePath,
+};
+
+function TrustLogo({ name }: { name: "enamad" | "torob" | "emalls" | "zarehbin" }) {
+  return (
+    <span className="grid size-11 place-items-center rounded-xl border border-border/70 bg-white">
+      <Image src={`/images/trust/${name}.webp`} alt="" width={36} height={36} unoptimized loading="lazy" className="size-9 object-contain" />
+    </span>
+  );
+}
+
+const trustItems: TrustItem[] = [
   {
-    id: "enamad",
-    name: "نماد اعتماد الکترونیکی",
-    subtitle: "تأییدیه رسمی اینماد",
+    name: "اینماد",
+    description: "نماد اعتماد",
     href: "https://trustseal.enamad.ir/?id=691725&Code=ZaaDy9owIIHG6ay1iEYL469vTN3vgx8B",
-    title: "مشاهده نماد اعتماد الکترونیکی فروشگاه",
-    ariaLabel: "مشاهده نماد اعتماد الکترونیکی فروشگاه",
-    imageSrc: "/images/trust/enamad.webp",
+    label: "مشاهده نماد اعتماد الکترونیکی فروشگاه",
+    mark: <TrustLogo name="enamad" />,
   },
   {
-    id: "zibal",
-    name: "درگاه پرداخت زیبال",
-    subtitle: "تأییدیه درگاه امن",
+    name: "زیبال",
+    description: "درگاه پرداخت",
     href: "https://gateway.zibal.ir/trustMe/monawear.ir",
-    title: "مشاهده تاییدیه درگاه پرداخت زیبال",
-    ariaLabel: "مشاهده تاییدیه درگاه پرداخت زیبال",
-    imageSrc: "/images/trust/zibal.webp",
+    label: "مشاهده تأییدیه درگاه پرداخت زیبال",
+    mark: <PaymentGatewayMark gateway="zibal" />,
   },
+  ...INSTALLMENT_PROVIDERS.map((provider) => ({
+    name: provider.name,
+    description: "خرید اقساطی",
+    href: installmentLinks[provider.code],
+    label: `خرید اقساطی با ${provider.name}`,
+    mark: <InstallmentProviderMark provider={provider} className="size-11 rounded-xl" />,
+  })),
   {
-    id: "zarinpal",
-    name: "درگاه پرداخت زرین‌پال",
-    subtitle: "پرداخت سریع و مطمئن",
+    name: "زرین‌پال",
+    description: "درگاه پرداخت",
     href: "https://www.zarinpal.com/trustPage/monawear.ir",
-    title: "مشاهده تاییدیه درگاه پرداخت زرین پال",
-    ariaLabel: "مشاهده تاییدیه درگاه پرداخت زرین پال",
-    imageSrc: "/images/trust/zarinpal.webp",
-    referrerPolicy: "origin",
+    label: "مشاهده تأییدیه درگاه پرداخت زرین‌پال",
+    mark: <PaymentGatewayMark gateway="zarinpal" />,
   },
   {
-    id: "emalls",
-    name: "فروشگاه در ایمالز",
-    subtitle: "مرجع قیمت و خرید",
+    name: "ترب",
+    description: "محصولات مونا",
+    href: "https://torob.com/shop/339356/پوشاک-مونا/محصولات/",
+    label: "مشاهده محصولات مونا در ترب",
+    mark: <TrustLogo name="torob" />,
+  },
+  {
+    name: "ایمالز",
+    description: "فروشگاه مونا",
     href: "https://emalls.ir/Shop/75262/",
-    title: "مشاهده فروشگاه در ایمالز",
-    ariaLabel: "مشاهده فروشگاه در ایمالز",
-    imageSrc: "/images/trust/emalls.webp",
+    label: "مشاهده فروشگاه مونا در ایمالز",
+    mark: <TrustLogo name="emalls" />,
   },
   {
-    id: "zarehbin",
-    name: "فروشگاه در ذره‌بین",
-    subtitle: "جستجو و مقایسه",
-    href: "https://www.zarehbin.com/store-details/%d9%be%d9%88%d8%b4%d8%a7%da%a9-%d9%85%d9%88%d9%86%d8%a7/134387",
-    title: "مشاهده فروشگاه در ذرهبین",
-    ariaLabel: "مشاهده فروشگاه در ذرهبین",
-    imageSrc: "/images/trust/zarehbin.webp",
-  },
-  {
-    id: "torob",
-    name: "محصولات در ترب",
-    subtitle: "فروشگاه معتبر ترب",
-    href: "https://torob.com/shop/339356/%D9%BE%D9%88%D8%B4%D8%A7%DA%A9-%D9%85%D9%88%D9%86%D8%A7/%D9%85%D8%AD%D8%B5%D9%88%D9%84%D8%A7%D8%AA/",
-    title: "مشاهده محصولات در ترب",
-    ariaLabel: "مشاهده محصولات در ترب",
-    imageSrc: "/images/trust/torob.webp",
+    name: "ذره‌بین",
+    description: "فروشگاه مونا",
+    href: "https://www.zarehbin.com/store-details/پوشاک-مونا/134387",
+    label: "مشاهده فروشگاه مونا در ذره‌بین",
+    mark: <TrustLogo name="zarehbin" />,
   },
 ];
 
 export function FooterTrust() {
   return (
-    <section
-      className="footer-trust border-t border-border/70 py-10"
-      aria-labelledby="footer-trust-title"
-    >
+    <section className="footer-trust border-t border-border/70 bg-white py-6 md:py-8" aria-labelledby="footer-trust-title">
       <div className="container">
-        {/* Section Header */}
-        <div className="mb-6 flex flex-col items-center justify-between gap-3 text-center sm:flex-row sm:text-start">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-burgundy/10 text-burgundy">
-              <ShieldCheck className="h-5 w-5" />
-            </div>
-            <div>
-              <h3
-                id="footer-trust-title"
-                className="text-base font-bold text-foreground text-balance"
+        <h3 id="footer-trust-title" className="mb-3 text-sm font-semibold text-foreground">
+          نمادهای اعتماد و درگاه‌های پرداخت
+        </h3>
+        <ul className="grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-9">
+          {trustItems.map((item) => (
+            <li key={item.name} className="min-w-0">
+              <a
+                href={item.href}
+                target="_blank"
+                rel={item.href.startsWith("/") ? "noopener noreferrer" : "external nofollow noopener noreferrer"}
+                aria-label={item.label}
+                className="flex h-full flex-col items-center gap-2 rounded-xl border border-border/70 px-2 py-3 text-center hover:border-burgundy/40 hover:bg-secondary/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-burgundy"
               >
-                نمادها و حضور مونا
-              </h3>
-              <p className="mt-0.5 text-xs text-muted-foreground text-pretty">
-                برای مشاهده صفحه فروشگاه در هر سرویس، روی نشان آن بزنید.
-              </p>
-            </div>
-          </div>
-          <span className="hidden text-xs text-muted-foreground/80 md:inline-block">
-            دارای مجوز رسمی اینماد و درگاه‌های پرداخت امن شاپرک
-          </span>
-        </div>
-
-        {/* Badges Grid (Responsive: 2 cols on mobile, 3 on tablet, 6 on desktop) */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-6 lg:gap-4">
-          {TRUST_ITEMS.map((item) => (
-            <a
-              key={item.id}
-              href={item.href}
-              target="_blank"
-              rel="external nofollow noopener noreferrer"
-              referrerPolicy={item.referrerPolicy}
-              title={item.title}
-              aria-label={item.ariaLabel}
-              className="group relative flex flex-col items-center justify-between rounded-xl border border-border/80 bg-card p-3.5 transition-all duration-300 hover:-translate-y-1 hover:border-burgundy/40 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burgundy active:scale-[0.98]"
-            >
-              {/* Outer image frame adhering to nested radius: outer rounded-xl (12px), inner rounded-lg (8px) */}
-              <div className="flex h-20 w-20 items-center justify-center rounded-lg bg-white p-2 border border-border/50 shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-transform duration-300 group-hover:scale-105">
-                <Image
-                  src={item.imageSrc}
-                  alt={item.name}
-                  width={80}
-                  height={80}
-                  unoptimized
-                  loading="eager"
-                  className="h-full w-full object-contain"
-                />
-              </div>
-
-              {/* Label & Subtitle */}
-              <div className="mt-3 flex w-full flex-col items-center text-center">
-                <span className="text-xs font-semibold text-foreground transition-colors group-hover:text-burgundy text-balance line-clamp-1">
-                  {item.name}
+                <span aria-hidden="true">{item.mark}</span>
+                <span className="flex flex-col gap-0.5">
+                  <span className="text-xs font-semibold leading-5 text-foreground">{item.name}</span>
+                  <span className="text-[11px] leading-4 text-muted-foreground">{item.description}</span>
                 </span>
-                <span className="mt-0.5 text-[11px] text-muted-foreground line-clamp-1">
-                  {item.subtitle}
-                </span>
-              </div>
-
-              {/* Subtle External Link Indicator */}
-              <div className="absolute left-2.5 top-2.5 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-                <ExternalLink className="h-3 w-3 text-burgundy" />
-              </div>
-            </a>
+              </a>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
     </section>
   );

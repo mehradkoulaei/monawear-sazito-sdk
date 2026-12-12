@@ -2,12 +2,12 @@
 import * as React from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Minus, Plus, ShoppingBag, Eye, Loader2, Ruler, ShieldCheck, Sparkles, Truck } from "lucide-react";
+import { ChevronLeft, ChevronRight, Eye, Ruler, ShieldCheck, Sparkles, Truck } from "lucide-react";
 import type { ProductListItem } from "@sazito/client-sdk";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { ProductImage } from "./product-image";
-import { useCart } from "@/components/cart/cart-provider";
-import { optionGroups, variantAvailable, variantLabel, variantMatches } from "@/lib/product";
+import { AddToCartFeedback, CartQuantityAction, useAddToCartFeedback } from "@/components/cart/add-to-cart-feedback";
+import { selectedVariant, variantAvailable, variantChoiceGroups, variantLabel, variantMatches } from "@/lib/product";
 import { cn, discountPercent, formatNumber, formatPrice, toPath } from "@/lib/utils";
 import { siteConfig } from "@/config/site";
 
@@ -22,66 +22,34 @@ interface QuickViewModalProps {
 }
 
 export function QuickViewModal({ product, open, onOpenChange }: QuickViewModalProps) {
-  const { add, busy: cartBusy } = useCart();
-  const [adding, setAdding] = React.useState(false);
-
   const variants = React.useMemo(
     () => (product.variants ?? []).filter((v) => v.enabled),
     [product.variants]
   );
   const images = React.useMemo(() => product.images ?? [], [product.images]);
-  const groups = React.useMemo(() => optionGroups(variants), [variants]);
+  const groups = React.useMemo(() => variantChoiceGroups(variants), [variants]);
   const href = toPath(product.url);
 
-  const [sel, setSel] = React.useState<Record<string, string>>({});
+  const [selection, setSel] = React.useState<Record<string, string>>({});
+  const sel = variants.length === 1
+    ? Object.fromEntries(groups.map(({ name, values }) => [name, values[0].value]))
+    : selection;
   const [selectedVariantId, setSelectedVariantId] = React.useState<number | null>(null);
-  const [qty, setQty] = React.useState(1);
   const [imgIdx, setImgIdx] = React.useState(0);
   const [lightbox, setLightbox] = React.useState(false);
 
-  // Sync initial state when dialog opens or product changes
   React.useEffect(() => {
-    if (!open) {
-      setLightbox(false);
-      return;
-    }
-    const initialVariant = variants.find(variantAvailable) ?? variants[0];
-    if (initialVariant) {
-      setSelectedVariantId(initialVariant.id);
-      const nextSel: Record<string, string> = {};
-      if (groups.length > 0) {
-        for (const g of groups) {
-          const a = initialVariant.attributes?.find(
-            (x) => x.name === g.name && (x.attributeType === "differentiator" || !x.attributeType)
-          );
-          if (a) {
-            nextSel[g.name] = typeof a.value === "string" ? a.value : a.value?.value ?? "";
-          }
-        }
-      }
-      setSel(nextSel);
-      setQty(Math.max(1, initialVariant.minOrderQuantity || 1));
+    if (open) return;
+    setLightbox(false);
+    setSel({});
+    setSelectedVariantId(null);
+    setImgIdx(0);
+  }, [open]);
 
-      if (initialVariant.imageId) {
-        const found = images.findIndex((im) => im.id === initialVariant.imageId);
-        setImgIdx(found >= 0 ? found : 0);
-      } else {
-        setImgIdx(0);
-      }
-    }
-  }, [open, variants, groups, images]);
-
-  // Derive chosen variant
-  const chosenVariant = React.useMemo(() => {
-    if (groups.length > 0) {
-      return variants.find((v) => variantMatches(v, sel)) ?? variants[0];
-    }
-    if (selectedVariantId) {
-      return variants.find((v) => v.id === selectedVariantId) ?? variants[0];
-    }
-    return variants[0];
-  }, [groups.length, variants, sel, selectedVariantId]);
-
+  const chosenVariant = selectedVariant(variants, groups, sel, selectedVariantId);
+  const availableVariants = React.useMemo(() => variants.filter(variantAvailable).sort((a, b) => a.price - b.price), [variants]);
+  const preview = chosenVariant ?? availableVariants[0];
+  const needsChoice = !chosenVariant && !!preview && (!groups.length || groups.some(({ name }) => !sel[name]));
   // Sync image when chosen variant has an associated imageId
   React.useEffect(() => {
     if (!chosenVariant?.imageId) return;
@@ -97,36 +65,18 @@ export function QuickViewModal({ product, open, onOpenChange }: QuickViewModalPr
     : 99;
 
   const isAvailable = !!chosenVariant && variantAvailable(chosenVariant);
-  const price = chosenVariant?.price;
-  const originalPrice = chosenVariant?.originalPrice;
+  const price = preview?.price;
+  const originalPrice = preview?.originalPrice;
+  const fromPrice = !chosenVariant && availableVariants.some((variant) => variant.price !== price);
   const pct = discountPercent(price, originalPrice);
   const needsForm = !!product.dynamicFormId || !!chosenVariant?.dynamicFormId;
-
-  const handleQtyChange = (delta: number) => {
-    setQty((prev) => Math.min(Math.max(prev + delta, min), Math.max(min, max || 1)));
-  };
+  const cartFeedback = useAddToCartFeedback(chosenVariant?.id, !needsForm);
+  const { addWithFeedback, status, busy: cartBusy } = cartFeedback;
+  const adding = status === "pending";
 
   const handleAddToCart = async () => {
-    if (!chosenVariant || !isAvailable || adding || cartBusy) return;
-    setAdding(true);
-    try {
-      const ok = await add(chosenVariant.id, qty);
-      if (ok) {
-        onOpenChange(false);
-      }
-    } finally {
-      setAdding(false);
-    }
-  };
-
-  const handleOptionSelect = (groupName: string, value: string) => {
-    const nextSel = { ...sel, [groupName]: value };
-    setSel(nextSel);
-    const matched = variants.find((v) => variantMatches(v, nextSel));
-    if (matched) {
-      setSelectedVariantId(matched.id);
-      setQty(Math.max(1, matched.minOrderQuantity || 1));
-    }
+    if (!chosenVariant || !isAvailable || needsForm || adding || cartBusy) return;
+    await addWithFeedback(chosenVariant.id, min);
   };
 
   const nextImage = () => {
@@ -165,7 +115,7 @@ export function QuickViewModal({ product, open, onOpenChange }: QuickViewModalPr
                   alt={images[imgIdx]?.alt || product.name}
                   sizes="(min-width: 1024px) 480px, (min-width: 768px) 420px, 92vw"
                   priority
-                  className="product-card-image p-2 transition-transform duration-300 group-hover/image:scale-[1.02]"
+                  className="p-2 transition-transform duration-300 group-hover/image:scale-[1.02]"
                 />
               </button>
 
@@ -276,7 +226,6 @@ export function QuickViewModal({ product, open, onOpenChange }: QuickViewModalPr
                       src={im.url}
                       alt={im.alt || product.name}
                       sizes="56px"
-                      className="product-card-image"
                     />
                   </button>
                 ))}
@@ -306,7 +255,7 @@ export function QuickViewModal({ product, open, onOpenChange }: QuickViewModalPr
                   <span className="text-[10px] md:text-[11px] font-medium text-muted-foreground">قیمت:</span>
                   <div className="flex items-baseline gap-1 md:gap-1.5">
                     <span className="text-base sm:text-lg md:text-2xl font-bold text-burgundy tabular-nums">
-                      {price !== undefined ? formatNumber(price) : "—"}
+                      {price !== undefined ? `${fromPrice ? "از " : ""}${formatNumber(Math.round(price / siteConfig.priceDivisor))}` : "—"}
                     </span>
                     <span className="text-[11px] md:text-sm font-medium text-burgundy/80">
                       {siteConfig.currencyLabel}
@@ -363,15 +312,15 @@ export function QuickViewModal({ product, open, onOpenChange }: QuickViewModalPr
                             <button
                               key={v.value}
                               type="button"
-                              disabled={!isAvail}
-                              onClick={() => handleOptionSelect(g.name, v.value)}
+                              aria-label={isAvail ? v.value : `${v.value}، ناموجود برای این ترکیب`}
+                              onClick={() => setSel({ ...sel, [g.name]: v.value })}
                               className={cn(
                                 "inline-flex h-8 min-w-10 md:h-10 md:min-w-14 items-center justify-center rounded-lg md:rounded-xl border px-3 md:px-4 text-xs md:text-sm font-semibold tabular-nums shadow-2xs transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burgundy/40",
                                 isSelected
                                   ? "border-burgundy bg-burgundy text-white shadow-xs"
                                   : isAvail
                                   ? "border-border/80 bg-card text-foreground/90 hover:border-burgundy/50 hover:bg-burgundy/5 hover:text-burgundy"
-                                  : "cursor-not-allowed border-dashed border-border/50 bg-muted/20 text-muted-foreground/40 line-through"
+                                  : "border-dashed border-border/50 bg-muted/20 text-muted-foreground/65 line-through"
                               )}
                               aria-pressed={isSelected}
                             >
@@ -409,7 +358,6 @@ export function QuickViewModal({ product, open, onOpenChange }: QuickViewModalPr
                           disabled={!isAvail}
                           onClick={() => {
                             setSelectedVariantId(v.id);
-                            setQty(Math.max(1, v.minOrderQuantity || 1));
                           }}
                           className={cn(
                             "inline-flex h-8 min-w-10 md:h-10 md:min-w-14 items-center justify-center rounded-lg md:rounded-xl border px-3 md:px-4 text-xs md:text-sm font-semibold tabular-nums shadow-2xs transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burgundy/40",
@@ -446,7 +394,7 @@ export function QuickViewModal({ product, open, onOpenChange }: QuickViewModalPr
                 ) : (
                   <span className="inline-flex items-center gap-1.5 text-muted-foreground font-medium">
                     <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/50" />
-                    این گزینه در حال حاضر ناموجود است
+                    {needsChoice ? "گزینه‌های دلخواهتان را انتخاب کنید." : "این گزینه در حال حاضر ناموجود است"}
                   </span>
                 )}
               </div>
@@ -489,33 +437,6 @@ export function QuickViewModal({ product, open, onOpenChange }: QuickViewModalPr
             {/* Bottom Actions */}
             <div className="space-y-1.5 md:space-y-2.5 pt-0.5 md:pt-1">
               <div className="flex items-center gap-2 md:gap-2.5">
-                {/* Counter Stepper */}
-                <div className="flex h-10 md:h-11 items-center rounded-lg md:rounded-xl border border-border/80 bg-card shadow-2xs">
-                  <button
-                    type="button"
-                    onClick={() => handleQtyChange(-1)}
-                    disabled={qty <= min || !isAvailable || adding || cartBusy}
-                    className="flex h-full w-8 md:w-9 items-center justify-center text-foreground/75 transition-colors hover:bg-muted/70 hover:text-foreground active:scale-90 disabled:cursor-not-allowed disabled:opacity-30 rounded-s-lg md:rounded-s-xl"
-                    aria-label="کاهش تعداد"
-                  >
-                    <Minus className="h-3.5 w-3.5" strokeWidth={2} />
-                  </button>
-
-                  <span className="flex h-full w-8 md:w-9 items-center justify-center text-xs md:text-sm font-semibold tabular-nums text-foreground select-none">
-                    {formatNumber(qty)}
-                  </span>
-
-                  <button
-                    type="button"
-                    onClick={() => handleQtyChange(1)}
-                    disabled={qty >= max || !isAvailable || adding || cartBusy}
-                    className="flex h-full w-8 md:w-9 items-center justify-center text-foreground/75 transition-colors hover:bg-muted/70 hover:text-foreground active:scale-90 disabled:cursor-not-allowed disabled:opacity-30 rounded-e-lg md:rounded-e-xl"
-                    aria-label="افزایش تعداد"
-                  >
-                    <Plus className="h-3.5 w-3.5" strokeWidth={2} />
-                  </button>
-                </div>
-
                 {/* Main CTA */}
                 {needsForm ? (
                   <Link
@@ -527,29 +448,20 @@ export function QuickViewModal({ product, open, onOpenChange }: QuickViewModalPr
                     <ChevronLeft className="h-4 w-4" strokeWidth={2} />
                   </Link>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={handleAddToCart}
-                    disabled={!isAvailable || adding || cartBusy}
-                    className={cn(
-                      "flex h-10 md:h-11 flex-1 items-center justify-center gap-2 rounded-lg md:rounded-xl bg-burgundy px-4 text-xs md:text-sm font-semibold text-white shadow-xs transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-burgundy/90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50",
-                      (adding || cartBusy) && "cursor-wait"
-                    )}
-                  >
-                    {adding ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        <span>در حال افزودن...</span>
-                      </>
-                    ) : isAvailable ? (
-                      <>
-                        <ShoppingBag className="h-4 w-4" strokeWidth={2} />
-                        <span>افزودن به سبد خرید</span>
-                      </>
-                    ) : (
-                      <span>ناموجود</span>
-                    )}
-                  </button>
+                  <CartQuantityAction feedback={cartFeedback} min={min} max={max} available={isAvailable} className="h-10 flex-1 md:h-11">
+                    <button
+                      type="button"
+                      onClick={handleAddToCart}
+                      aria-busy={adding}
+                      disabled={!isAvailable || adding || cartBusy}
+                      className={cn(
+                        "flex h-10 md:h-11 flex-1 items-center justify-center gap-2 rounded-lg md:rounded-xl bg-burgundy px-4 text-xs md:text-sm font-semibold text-white shadow-xs mona-press hover:bg-burgundy/90 disabled:cursor-not-allowed disabled:opacity-50",
+                        (adding || cartBusy) && "cursor-wait"
+                      )}
+                    >
+                      {isAvailable ? <AddToCartFeedback status={status} label="افزودن به سبد خرید" /> : "ناموجود"}
+                    </button>
+                  </CartQuantityAction>
                 )}
               </div>
 

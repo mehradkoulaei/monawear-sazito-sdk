@@ -1,0 +1,59 @@
+.panel {
+  display: grid;
+  min-height: clamp(16rem, 55svh, 29rem);
+  place-content: center;
+  justify-items: center;
+  gap: 1.25rem;
+  padding: 1.5rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: 1rem;
+  background: hsl(var(--background));
+  text-align: center;
+}
+
+.mark {
+  display: grid;
+  width: 5rem;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 1.25rem;
+  background: hsl(var(--burgundy) / .08);
+  color: hsl(var(--burgundy));
+}
+
+.track {
+  width: 4.5rem;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: hsl(var(--burgundy) / .13);
+}
+
+.track > span {
+  display: block;
+  width: 45%;
+  height: 100%;
+  margin-inline: auto;
+  border-radius: inherit;
+  background: hsl(var(--burgundy));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mark svg {
+    animation: bag 1.25s ease-in-out infinite;
+  }
+
+  .track > span {
+    animation: slide 1.25s ease-in-out infinite;
+  }
+
+  @keyframes bag {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+  }
+
+  @keyframes slide {
+    0%, 100% { transform: translateX(55%); }
+    50% { transform: translateX(-55%); }
+  }
+}

@@ -9,12 +9,14 @@ export function Pagination({
   pageSize,
   basePath,
   sp,
+  anchor,
 }: {
   page: number;
   total: number;
   pageSize: number;
   basePath: string;
   sp: SP;
+  anchor?: string;
 }) {
   const pages = Math.max(1, Math.ceil(total / pageSize));
   if (pages <= 1) return null;
@@ -24,12 +26,12 @@ export function Pagination({
   );
   const list = [...nums].sort((a, b) => a - b);
   const href = (n: number) =>
-    `${basePath}${buildQuery(sp, { page: n === 1 ? undefined : String(n) })}`;
+    `${basePath}${buildQuery(sp, { page: n === 1 ? undefined : String(n) })}${anchor ? `#${anchor}` : ""}`;
 
   return (
     <nav
       id="plp-pagination"
-      className="mt-12 flex items-center justify-center gap-2 select-none"
+      className="mt-12 flex flex-wrap items-center justify-center gap-1 select-none sm:gap-2"
       aria-label="صفحه‌بندی محصولات"
     >
       {page > 1 && (
@@ -43,9 +45,9 @@ export function Pagination({
       )}
 
       {list.map((n, i) => (
-        <span key={n} className="flex items-center gap-2">
+        <span key={n} className="flex items-center gap-1 sm:gap-2">
           {i > 0 && n - list[i - 1] > 1 && (
-            <span className="px-1 text-sm font-semibold text-muted-foreground/50 select-none">
+            <span className="px-0.5 text-sm font-semibold text-muted-foreground/50 select-none sm:px-1">
               …
             </span>
           )}

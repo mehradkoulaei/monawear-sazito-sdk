@@ -52,7 +52,7 @@ export function summarize(p: AnyProduct): ProductSummary {
     available: avail.length > 0,
     colors: [...colorMap.entries()].map(([label, hex]) => ({ label, hex })),
     variantCount: variants.length,
-    singleVariantId: variants.length === 1 && avail.length === 1 ? avail[0].id : undefined,
+    singleVariantId: variants.length === 1 ? avail[0]?.id : undefined,
   };
 }
 
@@ -80,6 +80,37 @@ export function optionGroups(variants: AnyVariant[]): OptionGroup[] {
 export function variantMatches(v: AnyVariant, selection: Record<string, string>): boolean {
   const attrs = differentiators(v);
   return Object.entries(selection).every(([name, value]) => attrs.some((a) => a.name === name && attrValue(a) === value));
+}
+
+export function variantChoiceGroups(variants: AnyVariant[]): OptionGroup[] {
+  const groups = optionGroups(variants);
+  if (!groups.length) return groups;
+
+  const combinations = new Set<string>();
+  for (const variant of variants) {
+    const attributes = differentiators(variant);
+    const values = groups.map(({ name }) => {
+      const attr = attributes.find((attribute) => attribute.name === name);
+      return attr && attrValue(attr);
+    });
+    if (values.some((value) => !value)) return [];
+    combinations.add(JSON.stringify(values));
+  }
+  return combinations.size === variants.length ? groups : [];
+}
+
+export function selectedVariant<T extends AnyVariant>(
+  variants: T[],
+  groups: OptionGroup[],
+  selection: Record<string, string>,
+  variantId: number | null,
+): T | undefined {
+  if (variants.length === 1) return variants[0];
+  if (groups.length) {
+    if (!groups.every(({ name }) => selection[name])) return undefined;
+    return variants.find((variant) => variantMatches(variant, selection));
+  }
+  return variants.find((variant) => variant.id === variantId);
 }
 
 export function variantLabel(v: AnyVariant): string {

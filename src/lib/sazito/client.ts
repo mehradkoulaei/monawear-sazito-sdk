@@ -59,6 +59,7 @@ function makeFetch(ctx: FetchContext): typeof fetch {
     let lastErr: unknown;
     for (const targetUrl of urlsToTry) {
       for (let attempt = 1; attempt <= maxRetries; attempt++) {
+        init?.signal?.throwIfAborted();
         const started = performance.now();
         try {
           const res = await fetch(targetUrl, {
@@ -78,6 +79,7 @@ function makeFetch(ctx: FetchContext): typeof fetch {
           devLog(`${method.padEnd(6)} ${ctx.label.padEnd(34)} → ${safeUpstream(targetUrl)}  ${res.status}  ${ms}ms  rid=${ctx.requestId}`);
           return res;
         } catch (err) {
+          init?.signal?.throwIfAborted();
           lastErr = err;
           const ms = Math.round(performance.now() - started);
           ctx.onUpstreamMs?.(ms);
@@ -126,11 +128,12 @@ export async function callPublic<T>(
   label: string,
   fn: Fn<T>,
   revalidate: number | false = 120,
+  options: RequestOptions = {},
 ): Promise<SazitoResponse<T>> {
   if (!isConfigured()) return notConfiguredError() as SazitoResponse<T>;
   const client = createClient({ fetchCtx: { label: `rsc:${label}`, requestId: newRequestId(), revalidate } });
   try {
-    return await fn(client, { headers: {} });
+    return await fn(client, options);
   } catch (e) {
     return { error: { type: "network", message: e instanceof Error ? e.message : "خطای ناشناخته" } };
   }

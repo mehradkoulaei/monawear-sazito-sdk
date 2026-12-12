@@ -24,6 +24,7 @@ export const API_METHODS = {
   "cart/add-item": "POST",
   "cart/update-item": "POST",
   "cart/remove-item": "POST",
+  "checkout/bootstrap": "POST",
   "invoices/create": "POST",
   "invoices/refresh": "POST",
   "invoices/add-shipping-address": "POST",

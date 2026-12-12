@@ -20,6 +20,7 @@ export const siteConfig = {
   /** ISO currency code used ONLY in product structured data (JSON-LD). Verify against the backend unit. */
   jsonLdCurrency: "IRR",
   priceDivisor: 1,
+  installmentGuidePath: "/خرید-قسطی-از-پوشاک-مونا",
 
   /** Announcement marquee messages (edit freely). */
   announcements: [
@@ -28,26 +29,16 @@ export const siteConfig = {
     "حال‌وهوای تازه با جدیدترین مدل‌های مونا",
   ],
 
-  /** Exact banner copy recovered from v2 components/storefront.tsx. Links use v3 routes. */
-  heroSlides: [
-    {
-      id: "mona-collection", kind: "hero", eyebrow: "THE MONA COLLECTION", intro: "پوشاک مونا",
-      title: "لباس خواب و راحتی،\nبه انتخاب تو",
-      text: "مدل‌های مونا را ببین؛ از بادی و لباس خواب تا ست‌های راحتی.\nتصاویر و سایز هر مدل در صفحهٔ محصول آمده است.",
-      href: "/search", cta: "دیدن محصولات", image: "/images/brand/v2/mona-hero-studio-1440.webp",
-      alt: "تصویر تبلیغاتی ست ساتن زرشکی با الهام از کالکشن مونا",
-      annotation: "SOFT FEELING. BEAUTIFUL YOU.", edition: "MONA / EVERYDAY COLLECTION",
-      footnote: "تصاویر، قیمت و گزینه‌های هر مدل", signature: "", stamp: true,
-    },
-  ],
-  softEdit: {
-      id: "soft-edit", kind: "soft-edit", eyebrow: "LITTLE LUXURIES, EVERY DAY", intro: "",
-      title: "لباس خواب،\nبه انتخاب تو",
-      text: "مدل‌های لباس خواب مونا را ببین.\nبرای مقایسهٔ طرح، سایز و قیمت،\nجزئیات هر محصول را باز کن.",
-      href: "/search?q=لباس%20خواب", cta: "دیدن مدل‌های لباس خواب", image: "/images/brand/mona-lilac-pajamas-1440.webp",
-      alt: "بنر اختصاصی ست پیژامهٔ ساتن یاسی مونا با گل‌های سفید روی زمینهٔ صورتی لطیف",
-      annotation: "", edition: "THE SOFT EDIT", footnote: "", signature: "A little love for yourself.", stamp: false,
-    },
+  homeHero: {
+    eyebrow: "مجموعهٔ مونا",
+    title: "لباس خواب و راحتی",
+    subtitle: "به انتخاب تو",
+    text: "مدل‌های بادی، لباس خواب و ست‌های راحتی مونا را ببین.",
+    href: "/search",
+    cta: "دیدن محصولات",
+    image: "/images/brand/v2/mona-hero-studio-1440.webp",
+    alt: "ست لباس خواب ساتن زرشکی با توری مشکی و چشم‌بند",
+  },
   collections: [
     { name: "بادی", categoryId: 1, image: "/images/brand/v2/mona-category-1-studio-1200.webp", text: "مدل‌ها و گزینه‌های سایز" },
     { name: "لباس خواب", categoryId: 8, image: "/images/brand/v2/mona-category-2-studio-1200.webp", text: "تصاویر و جزئیات هر مدل" },

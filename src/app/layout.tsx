@@ -11,6 +11,8 @@ import { Footer } from "@/components/layout/footer";
 import { CartDrawer } from "@/components/cart/cart-drawer";
 import { VisitTracker } from "@/components/visit-tracker";
 import { QuickHelp } from "@/components/help/quick-help";
+import { StoryRail } from "@/components/help/story-rail";
+import { ProductTransitionListener } from "@/components/products/product-transition-listener";
 
 const vazirmatn = localFont({ src: "../../node_modules/@fontsource-variable/vazirmatn/files/vazirmatn-arabic-wght-normal.woff2", display: "swap", variable: "--font-mona", weight: "100 900" });
 export const metadata: Metadata = {
@@ -49,10 +51,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className={`${vazirmatn.variable} min-h-screen`}>
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:right-2 focus:top-2 focus:z-[200] focus:bg-background focus:p-3">پرش به محتوای اصلی</a>
         <Providers>
+          <ProductTransitionListener />
           <div className="sticky top-0 z-40 w-full">
             <AnnouncementBar />
             <Suspense fallback={<Header menu={[]} shopName={siteConfig.name} />}><SiteHeader /></Suspense>
           </div>
+          <StoryRail />
           <main id="main">{children}</main>
           <Suspense fallback={<footer className="site-footer h-80 bg-secondary/40" aria-busy="true" />}><Footer /></Suspense>
           <CartDrawer />

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { CheckoutFlow } from "@/components/checkout/checkout-flow";
-import { getGeneral, getJwt, getRegions } from "@/lib/sazito/services";
+import { getJwt } from "@/lib/sazito/services";
 import { buildMetadata } from "@/lib/metadata";
 
 export const dynamic = "force-dynamic";
@@ -12,20 +12,12 @@ export const metadata: Metadata = buildMetadata({
 });
 
 export default async function CheckoutPage() {
-  const [jwt, reg, gen] = await Promise.all([
-    getJwt(),
-    getRegions(),
-    getGeneral(),
-  ]);
+  const jwt = await getJwt();
 
   return (
     <div className="shopping-page container py-8">
       <h1 className="mb-8 text-3xl font-bold">ثبت سفارش</h1>
-      <CheckoutFlow
-        loggedIn={!!jwt}
-        initialRegions={reg.data ?? []}
-        initialGeneral={gen.data ?? null}
-      />
+      <CheckoutFlow loggedIn={!!jwt} />
     </div>
   );
 }

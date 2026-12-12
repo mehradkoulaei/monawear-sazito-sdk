@@ -1,12 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import type { BlogPage, CmsPage } from "@sazito/client-sdk";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { sanitizeHtml } from "@/lib/sanitize";
 import { formatDate } from "@/lib/utils";
 import { Search } from "lucide-react";
 
-export function CmsPageView({ page, blog }: { page: CmsPage | BlogPage; blog?: boolean }) {
+export function CmsPageView({ page, blog, children }: { page: CmsPage | BlogPage; blog?: boolean; children?: ReactNode }) {
   const pageTitle = (page as any)?.title || page?.name || (blog ? "وبلاگ" : "صفحه");
   const isOrderTrackingPage = (page as any)?.url?.includes("پیگیری") || pageTitle.includes("پیگیری");
 
@@ -16,6 +17,7 @@ export function CmsPageView({ page, blog }: { page: CmsPage | BlogPage; blog?: b
       <article className="container max-w-3xl pb-12 pt-3">
         <h1 className="mb-4 text-3xl font-extrabold tracking-tight md:text-4xl text-foreground">{pageTitle}</h1>
         {blog && page.createdAt && <p className="mb-6 text-xs text-muted-foreground">{formatDate(page.createdAt)}</p>}
+        {children}
         {page.image?.url && (
           <div className="relative mb-8 aspect-[16/9] overflow-hidden rounded-2xl bg-muted shadow-sm">
             <Image src={page.image.url} alt={page.image.alt || pageTitle} fill sizes="768px" className="object-cover" />

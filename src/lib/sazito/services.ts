@@ -101,8 +101,11 @@ export async function getListingProducts(
     taxonomyFacets: page1Res.data?.taxonomyFacets ?? [],
   };
 }
+const productRequestOptions = () => ({ timeout: 4200, retries: 0, signal: AbortSignal.timeout(4200) });
+
 export const resolveRoute = cache((path: string) =>
-  callPublic("entityRoutes.resolve", (c, o) => c.entityRoutes.resolve(path, o), 300)
+  callPublic("entityRoutes.resolve", (c, o) => c.entityRoutes.resolve(path, o), 300,
+    path.startsWith("/product/") ? productRequestOptions() : undefined)
 );
 /** Taxonomy is only returned by product details, never by entity-route resolution. */
 export const getProduct = cache((path: string) => callPublic("products.get", (c, o) => c.products.get(path, o), 120));
@@ -113,7 +116,7 @@ export function getCmsPage(path: string) {
   return callPublic("cms.getPage", (c, o) => c.cms.getPage(path, o), 600);
 }
 export function getDynamicForm(id: number) {
-  return callPublic("dynamicForms.getForm", (c, o) => c.dynamicForms.getForm(id, o), 600);
+  return callPublic("dynamicForms.getForm", (c, o) => c.dynamicForms.getForm(id, o), 600, productRequestOptions());
 }
 export function getProductStatistics(id: number) {
   return callPublic("feedbacks.getProductStatistics", (c, o) => c.feedbacks.getProductStatistics(id, o), 300);

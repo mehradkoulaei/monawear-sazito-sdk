@@ -68,43 +68,35 @@ export function CategoryTiles({ nodes }: { nodes: CategoryTreeNode[] }) {
   );
 }
 
-/** Editorial sleepwear section with responsive campaign artwork. */
-export function Mosaic() {
-  const edit = siteConfig.softEdit;
-  return (
-    <section className="container section-space" aria-label="THE SOFT EDIT">
-      <div className="soft-edit">
-        <div className="soft-edit-photo"><BannerImage src={edit.image} alt={edit.alt} sizes="(max-width: 767px) 100vw, 48vw" /><span dir="ltr">THE SOFT EDIT</span></div>
-        <div className="soft-edit-copy"><p className="editorial-kicker" dir="ltr">{edit.eyebrow}</p><h2 className="whitespace-pre-line">{edit.title}</h2><p className="whitespace-pre-line">{edit.text}</p><Link href={edit.href} className="editorial-button">{edit.cta}<ArrowLeft size={17} /></Link><span className="soft-signature" dir="ltr">{edit.signature}</span></div>
-      </div>
-    </section>
-  );
-}
-
 /** Shop the Look: only renders when real product IDs are configured. */
 export async function ShopTheLook() {
   const ids = siteConfig.shopTheLook.productIds as readonly number[];
   if (!ids.length) return null;
   const r = await listProducts({ pinnedIds: [...ids], pageSize: ids.length });
   if (!r.data?.items.length) return null;
-  return <ProductRail title={siteConfig.shopTheLook.title} eyebrow="Shop the Look" products={r.data.items} />;
+  return <ProductRail title={siteConfig.shopTheLook.title} eyebrow="Shop the Look" products={r.data.items} showInstallments />;
 }
 
 const ICONS = { shield: ShieldCheck, truck: Truck, ruler: Ruler, headset: Headset } as const;
 export function TrustStrip() {
   return (
-    <section className="trust-strip border-y bg-secondary/40" aria-label="خدمات">
-      <div className="container grid grid-cols-2 gap-6 py-8 md:grid-cols-4">
+    <section className="container trust-strip" aria-label="خدمات فروشگاه مونا">
+      <ul className="grid grid-cols-2 gap-x-4 gap-y-6 rounded-2xl border border-border bg-background p-4 md:grid-cols-4 md:p-6">
         {siteConfig.trust.map((t) => {
           const Icon = ICONS[t.icon as keyof typeof ICONS];
           return (
-            <div key={t.title} className="flex items-start gap-3">
-              <Icon className="mt-0.5 h-6 w-6 shrink-0 text-burgundy" strokeWidth={1.25} />
-              <div><p className="text-sm font-semibold">{t.title}</p><p className="mt-0.5 text-xs leading-6 text-muted-foreground">{t.text}</p></div>
-            </div>
+            <li key={t.title} className="flex min-w-0 flex-col items-start gap-2 lg:flex-row lg:items-center lg:gap-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-border text-burgundy" aria-hidden="true">
+                <Icon size={20} strokeWidth={1.5} />
+              </span>
+              <div className="min-w-0">
+                <p className="title-4 text-foreground">{t.title}</p>
+                <p className="caption-5 mt-1 text-muted-foreground">{t.text}</p>
+              </div>
+            </li>
           );
         })}
-      </div>
+      </ul>
     </section>
   );
 }

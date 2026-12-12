@@ -2,6 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { Brand } from "./brand";
+import { MobileDock } from "./mobile-dock";
 import { usePathname } from "next/navigation";
 import {
   Menu,
@@ -29,7 +30,7 @@ import { cn, formatNumber, toPath } from "@/lib/utils";
 interface Props { menu: MenuItem[]; shopName: string }
 
 export function Header({ menu, shopName }: Props) {
-  const { count, setOpen } = useCart();
+  const { count, open: cartOpen, setOpen } = useCart();
   const pathname = usePathname();
   const [mobile, setMobile] = React.useState(false);
   const [search, setSearch] = React.useState(false);
@@ -52,14 +53,14 @@ export function Header({ menu, shopName }: Props) {
   return (
     <header className="site-header relative z-40 border-b bg-white" onMouseLeave={closeMenu} onKeyDown={(e) => { if (e.key === "Escape" && active !== null) { desktopNav.current?.querySelector<HTMLAnchorElement>(`[data-menu-index="${active}"]`)?.focus(); setActive(null); } }} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setActive(null); }}>
       <div className="container header-main">
-        <button className="header-menu p-2 lg:hidden" onClick={() => { console.log("HEADER_MENU_CLICKED"); setMobile(true); }} aria-label="منو"><Menu className="h-6 w-6" /></button>
+        <button className="mona-press header-menu p-2 lg:hidden" onClick={() => { console.log("HEADER_MENU_CLICKED"); setMobile(true); }} aria-label="منو"><Menu className="h-6 w-6" /></button>
         <Link href="/order-tracking" className="header-note hidden lg:block">همراه شما، از انتخاب تا تحویل <span>پیگیری سفارش ←</span></Link><div className="header-brand">{Logo}</div>
 
 
         <div className="header-actions flex items-center gap-1">
-          <button className="header-search p-2.5 hover:text-burgundy" onClick={() => setSearch(true)} aria-label="جستجو"><Search className="h-5 w-5" /></button>
+          <button className="mona-press header-search p-2.5 hover:text-burgundy" onClick={() => setSearch(true)} aria-label="جستجو"><Search className="h-5 w-5" /></button>
           <Link href="/account" className="hidden p-2.5 hover:text-burgundy sm:block" aria-label="حساب کاربری"><User className="h-5 w-5" /></Link>
-          <button className="relative p-2.5 hover:text-burgundy" onClick={() => setOpen(true)} aria-label="سبد خرید">
+          <button className="mona-press relative p-2.5 hover:text-burgundy" onClick={() => setOpen(true)} aria-label="سبد خرید">
             <ShoppingBag className="h-5 w-5" />
             {count > 0 && <span className="absolute -top-0.5 -end-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-burgundy px-1 text-[10px] text-white">{formatNumber(count)}</span>}
           </button>
@@ -526,120 +527,16 @@ export function Header({ menu, shopName }: Props) {
         </SheetContent>
       </Sheet>
       {search && <SearchOverlay open={search} onOpenChange={setSearch} />}
-      <nav
-        className="mobile-dock styles__bottom-menu___TwX42 styles__hardCorners___TN1yx fixed inset-x-0 bottom-0 z-40 lg:hidden bg-white/98 backdrop-blur-md border-t border-border/70 shadow-[0_-2px_14px_rgba(0,0,0,0.04)]"
-        aria-label="دسترسی سریع موبایل"
-      >
-        <div className="styles__menu-container___R58eY flex items-center justify-around w-full max-w-lg mx-auto px-1 pt-2 pb-[calc(8px+env(safe-area-inset-bottom))]">
-          {/* 1. Home */}
-          <Link
-            href="/"
-            aria-current={pathname === "/" ? "page" : undefined}
-            className={cn(
-              "styles__menu-item___v7hhi group relative flex flex-1 flex-col items-center justify-center gap-1.5 min-h-[56px] py-1 px-1 rounded-xl transition-colors duration-150 select-none",
-              pathname === "/"
-                ? "styles__active___stn1B text-burgundy font-semibold"
-                : "text-[#5e5257] hover:text-foreground font-medium"
-            )}
-          >
-            <div className="styles__icon-wrapper___yZSPt relative flex items-center justify-center w-7 h-7 shrink-0">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill={pathname === "/" ? "currentColor" : "none"} xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <path fillRule="evenodd" clipRule="evenodd" d="M19.842 8.29876L13.842 3.63176C12.759 2.78876 11.242 2.78876 10.158 3.63176L4.15801 8.29876C3.42701 8.86676 3.00001 9.74076 3.00001 10.6668V17.9998C3.00001 19.6568 4.34301 20.9998 6.00001 20.9998H18C19.657 20.9998 21 19.6568 21 17.9998V10.6668C21 9.74076 20.573 8.86676 19.842 8.29876Z" stroke="currentColor" strokeWidth={pathname === "/" ? 1.8 : 1.5}></path>
-              </svg>
-            </div>
-            <span className="styles__menu-label___B2wue text-[12px] leading-none select-none">خانه</span>
-          </Link>
-
-          {/* 2. Categories */}
-          <button
-            type="button"
-            onClick={() => setMobile(true)}
-            aria-label="دسته‌بندی‌ها"
-            className={cn(
-              "styles__menu-item___v7hhi group relative flex flex-1 flex-col items-center justify-center gap-1.5 min-h-[56px] py-1 px-1 rounded-xl transition-colors duration-150 select-none focus-visible:outline-none",
-              mobile || pathname.startsWith("/category")
-                ? "styles__active___stn1B text-burgundy font-semibold"
-                : "text-[#5e5257] hover:text-foreground font-medium"
-            )}
-          >
-            <div className="styles__icon-wrapper___yZSPt relative flex items-center justify-center w-7 h-7 shrink-0">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <path fillRule="evenodd" clipRule="evenodd" d="M21 5V7.75C21 8.855 20.105 9.75 19 9.75H5C3.895 9.75 3 8.855 3 7.75V5C3 3.895 3.895 3 5 3H19C20.105 3 21 3.895 21 5Z" stroke="currentColor" strokeWidth={mobile || pathname.startsWith("/category") ? 1.8 : 1.5} strokeLinecap="round" strokeLinejoin="round"></path>
-                <path fillRule="evenodd" clipRule="evenodd" d="M21 16.25V19C21 20.105 20.105 21 19 21H5C3.895 21 3 20.105 3 19V16.25C3 15.145 3.895 14.25 5 14.25H19C20.105 14.25 21 15.145 21 16.25Z" stroke="currentColor" strokeWidth={mobile || pathname.startsWith("/category") ? 1.8 : 1.5} strokeLinecap="round" strokeLinejoin="round"></path>
-              </svg>
-            </div>
-            <span className="styles__menu-label___B2wue text-[12px] leading-none select-none">دسته‌بندی‌ها</span>
-          </button>
-
-          {/* 3. Search */}
-          <button
-            type="button"
-            onClick={() => setSearch(true)}
-            aria-label="جستجو"
-            className={cn(
-              "styles__menu-item___v7hhi group relative flex flex-1 flex-col items-center justify-center gap-1.5 min-h-[56px] py-1 px-1 rounded-xl transition-colors duration-150 select-none focus-visible:outline-none",
-              search || pathname === "/search"
-                ? "styles__active___stn1B text-burgundy font-semibold"
-                : "text-[#5e5257] hover:text-foreground font-medium"
-            )}
-          >
-            <div className="styles__icon-wrapper___yZSPt relative flex items-center justify-center w-7 h-7 shrink-0">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <circle cx="11.059" cy="11.059" r="7.059" stroke="currentColor" strokeWidth={search || pathname === "/search" ? 1.8 : 1.5} strokeLinecap="round" strokeLinejoin="round"></circle>
-                <path d="M20 19.9998L16.05 16.0498" stroke="currentColor" strokeWidth={search || pathname === "/search" ? 1.8 : 1.5} strokeLinecap="round" strokeLinejoin="round"></path>
-              </svg>
-            </div>
-            <span className="styles__menu-label___B2wue text-[12px] leading-none select-none">جستجو</span>
-          </button>
-
-          {/* 4. Cart */}
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            aria-label={`سبد خرید${count > 0 ? ` (${formatNumber(count)} کالا)` : ""}`}
-            className={cn(
-              "styles__menu-item___v7hhi group relative flex flex-1 flex-col items-center justify-center gap-1.5 min-h-[56px] py-1 px-1 rounded-xl transition-colors duration-150 select-none focus-visible:outline-none",
-              count > 0
-                ? "text-burgundy font-semibold"
-                : "text-[#5e5257] hover:text-foreground font-medium"
-            )}
-          >
-            <div className="styles__icon-wrapper___yZSPt relative flex items-center justify-center w-7 h-7 shrink-0">
-              {count > 0 && (
-                <span className="styles__badge___qakfU smartTextColor__wrapper___BmwOo absolute -top-1 -end-2.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-burgundy px-1 text-[10px] font-bold text-white tabular-nums leading-none shadow-2xs">
-                  {formatNumber(count)}
-                </span>
-              )}
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <path fillRule="evenodd" clipRule="evenodd" d="M19.6001 6.467L17.9001 4.2C17.3331 3.445 16.4441 3 15.5001 3H8.50006C7.55606 3 6.66706 3.445 6.10006 4.2L4.40006 6.467C4.14006 6.813 4.00006 7.234 4.00006 7.667V18C4.00006 19.657 5.34306 21 7.00006 21H17.0001C18.6571 21 20.0001 19.657 20.0001 18V7.667C20.0001 7.234 19.8601 6.813 19.6001 6.467Z" stroke="currentColor" strokeWidth={count > 0 ? 1.8 : 1.5} strokeLinecap="round" strokeLinejoin="round"></path>
-                <path d="M15.0001 10C15.0001 11.657 13.6571 13 12.0001 13C10.3431 13 9.00006 11.657 9.00006 10" stroke="currentColor" strokeWidth={count > 0 ? 1.8 : 1.5} strokeLinecap="round" strokeLinejoin="round"></path>
-                <path d="M19.8802 7H4.12018" stroke="currentColor" strokeWidth={count > 0 ? 1.8 : 1.5} strokeLinecap="round" strokeLinejoin="round"></path>
-              </svg>
-            </div>
-            <span className="styles__menu-label___B2wue text-[12px] leading-none select-none">سبد خرید</span>
-          </button>
-
-          {/* 5. Account */}
-          <Link
-            href="/account"
-            aria-current={pathname.startsWith("/account") ? "page" : undefined}
-            className={cn(
-              "styles__menu-item___v7hhi group relative flex flex-1 flex-col items-center justify-center gap-1.5 min-h-[56px] py-1 px-1 rounded-xl transition-colors duration-150 select-none",
-              pathname.startsWith("/account")
-                ? "styles__active___stn1B text-burgundy font-semibold"
-                : "text-[#5e5257] hover:text-foreground font-medium"
-            )}
-          >
-            <div className="styles__icon-wrapper___yZSPt relative flex items-center justify-center w-7 h-7 shrink-0">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <path d="M14.4749 4.52513C15.8417 5.89197 15.8417 8.10804 14.4749 9.47488C13.1081 10.8417 10.892 10.8417 9.52515 9.47488C8.15831 8.10804 8.15831 5.89197 9.52515 4.52513C10.892 3.15829 13.1081 3.15829 14.4749 4.52513" stroke="currentColor" strokeWidth={pathname.startsWith("/account") ? 1.8 : 1.5} strokeLinecap="round" strokeLinejoin="round"></path>
-                <path fillRule="evenodd" clipRule="evenodd" d="M4 18.4998V19.4998C4 20.0518 4.448 20.4998 5 20.4998H19C19.552 20.4998 20 20.0518 20 19.4998V18.4998C20 15.4738 16.048 13.5078 12 13.5078C7.952 13.5078 4 15.4738 4 18.4998Z" stroke="currentColor" strokeWidth={pathname.startsWith("/account") ? 1.8 : 1.5} strokeLinecap="round" strokeLinejoin="round"></path>
-              </svg>
-            </div>
-            <span className="styles__menu-label___B2wue text-[12px] leading-none select-none">حساب من</span>
-          </Link>
-        </div>
-      </nav>
+      <MobileDock
+        pathname={pathname}
+        count={count}
+        menuOpen={mobile}
+        searchOpen={search}
+        cartOpen={cartOpen}
+        openMenu={() => setMobile(true)}
+        openSearch={() => setSearch(true)}
+        openCart={() => setOpen(true)}
+      />
     </header>
   );
 }

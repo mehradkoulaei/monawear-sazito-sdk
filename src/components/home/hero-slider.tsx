@@ -1,31 +1,38 @@
-import { Fragment } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { BannerImage } from "./banner-image";
 import { siteConfig } from "@/config/site";
 
 /** One static campaign banner; no carousel controls or rotation. */
 export function HeroSlider() {
-  const slide = siteConfig.heroSlides[0];
+  const hero = siteConfig.homeHero;
   return (
-    <section className="hero-shell" aria-label="مجموعهٔ مونا">
-      <h1 className="sr-only">پوشاک مونا؛ لباس خواب و پوشاک زنانه</h1>
-      <div className="hero-stage">
-        <div id={`hero-${slide.id}`} className="hero-slide is-active">
-          <div className="hero-copy">
-            <p className="editorial-kicker" dir="ltr">{slide.eyebrow}</p>
-            <p className="hero-intro">{slide.intro}</p>
-            <h2>{slide.title.split("\n").map((line, i) => <Fragment key={line}>{i > 0 && <br />}{i > 0 ? <em>{line}</em> : line}</Fragment>)}</h2>
-            <p className="hero-description">{slide.text}</p>
-            <Link href={slide.href} className="editorial-button">{slide.cta}<ArrowLeft size={18} /></Link>
-            <p className="hero-footnote"><span />{slide.footnote}</p>
-          </div>
-          <div className="hero-art">
-            <BannerImage src={slide.image} alt={slide.alt} priority sizes="(max-width: 767px) 100vw, 55vw" />
-            <span className="art-annotation" dir="ltr">{slide.annotation}</span>
-            <span className="art-stamp" aria-hidden="true">M<small>the art of feeling good</small></span>
-            <span className="hero-edition" dir="ltr">{slide.edition}</span>
-          </div>
+    <section className="container py-4 md:py-8" aria-labelledby="home-hero-title">
+      <div
+        id="hero-mona-collection"
+        className="grid rounded-2xl border border-border bg-background p-2 md:grid-cols-2 md:p-3 lg:grid-cols-[5fr_7fr]"
+      >
+        <div className="flex min-w-0 flex-col items-start justify-center p-4 sm:p-6 md:p-8 xl:p-12">
+          <p className="text-sm font-medium text-burgundy">{hero.eyebrow}</p>
+          <h1 id="home-hero-title" className="mt-3 max-w-2xl text-balance text-3xl font-semibold lg:text-4xl xl:text-5xl">
+            {hero.title} <span className="block pt-1 text-burgundy">{hero.subtitle}</span>
+          </h1>
+          <p className="mt-4 max-w-sm text-pretty text-sm text-muted-foreground lg:text-base">{hero.text}</p>
+          <Button asChild variant="burgundy" size="lg" className="mt-4 rounded-md px-4 py-2 motion-reduce:transition-none md:mt-6">
+            <Link href={hero.href}>
+              {hero.cta}
+              <ArrowLeft size={18} strokeWidth={1.5} aria-hidden="true" className="mona-forward-icon" />
+            </Link>
+          </Button>
+        </div>
+        <div className="hero-art relative order-first aspect-[8/5] min-w-0 overflow-hidden rounded-lg bg-background md:order-none md:aspect-auto md:rounded-sm lg:aspect-[3/2]">
+          <BannerImage
+            src={hero.image}
+            alt={hero.alt}
+            priority
+            sizes="(max-width: 767px) calc(100vw - 28px), (max-width: 1023px) 50vw, (max-width: 1319px) 56vw, 740px"
+          />
         </div>
       </div>
     </section>

@@ -10,6 +10,9 @@ export const POST = defineRoute({
   method: "POST",
   auth: "either",
   schema,
-  run: ({ client, opts, input }) =>
-    client.cart.create(input, opts),
+  run: async ({ client, opts, input }) => {
+    const cart = await client.cart.create(input, opts);
+    if (cart.data) client.getCredentialsManager().clearInvoiceCredentials();
+    return cart;
+  },
 });

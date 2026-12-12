@@ -1,0 +1,310 @@
+.scene {
+  --paper-color: #fffcf7;
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+}
+
+.machine {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 28rem);
+  padding: 0.9rem 1rem 0.65rem;
+  border: 1px solid #30191f;
+  border-radius: 1.45rem;
+  color: #fff4f5;
+  background: linear-gradient(165deg, #683c47 0%, #4b2c36 42%, #38222b 100%);
+  box-shadow: inset 0 1px 1px #ffffff36, inset 0 -3px 0 #190d1499,
+    0 3px 0 #2a181e, 0 15px 29px -16px #2e172ab5;
+}
+
+.machineTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.7rem;
+}
+
+.machineBrand {
+  padding-inline: 0.35rem;
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.24em;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.controls span:first-child {
+  width: 0.38rem;
+  height: 0.38rem;
+  border-radius: 50%;
+  background: #eebba6;
+  transition: background-color 180ms ease-out;
+}
+
+.controls span:last-child {
+  width: 1.35rem;
+  height: 0.68rem;
+  border: 1px solid #321b24;
+  border-radius: 999px;
+  background: linear-gradient(#805660, #5a3541);
+  box-shadow: inset 0 1px 0 #ffffff25, 0 1px 1px #180c13;
+}
+
+.scene[data-stage="complete"] .controls span:first-child {
+  background: #a9ddb7;
+}
+
+.screen {
+  padding: 0.85rem 0.9rem 0.75rem;
+  border-radius: 0.85rem;
+  background: linear-gradient(160deg, #261c23, #21171c);
+  box-shadow: inset 0 1px 4px #0f0a0e, 0 1px 0 #ffffff1a;
+}
+
+.display {
+  display: flex;
+  min-height: 1.4rem;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.display bdi {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: #f5c8d0;
+  font-variant-numeric: tabular-nums;
+}
+
+.status {
+  display: flex;
+  min-height: 1.3rem;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+  color: #ebd8e0;
+  font-size: 0.76rem;
+}
+
+.statusLabel,
+.status svg {
+  animation: reveal 150ms ease-out both;
+}
+
+@keyframes reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.status svg {
+  flex: none;
+  color: #a9ddb7;
+}
+
+.spinner {
+  width: 0.85rem;
+  height: 0.85rem;
+  flex: none;
+  border: 1.5px solid #ffffff38;
+  border-top-color: #f9d4d9;
+  border-radius: 50%;
+  animation: spin 800ms linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.slot {
+  height: 0.46rem;
+  margin: 0.75rem 0.3rem 0;
+  border-radius: 999px;
+  background: #180e15;
+  box-shadow: inset 0 1px 2px #0b0509, 0 1px 0 #ffffff1f;
+}
+
+.output {
+  position: relative;
+  z-index: 2;
+  isolation: isolate;
+  width: min(calc(100% - 2.5rem), 25.5rem);
+  margin-top: -0.78rem;
+  padding: 0 min(2vw, 0.65rem) 1rem;
+  overflow: hidden;
+  overflow: clip;
+}
+
+.output::after {
+  position: absolute;
+  inset: 0 min(2vw, 0.65rem) auto;
+  height: 1rem;
+  background: linear-gradient(#29161e52, transparent);
+  pointer-events: none;
+  content: "";
+}
+
+.scene[data-stage="processing"] .output {
+  visibility: hidden;
+}
+
+.paper {
+  position: relative;
+  padding: 1.75rem clamp(0.9rem, 4vw, 1.65rem) 1.3rem;
+  color: #2f2329;
+  background: repeating-linear-gradient(0deg, #39201603 0 1px, transparent 1px 4px), var(--paper-color);
+  box-shadow: 0 7px 14px -7px #40282263;
+  font-size: 0.8rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.paper::after {
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 0.34rem;
+  background: conic-gradient(from 135deg at 50% 0, var(--paper-color) 90deg, transparent 0) repeat-x 0 0 / 0.68rem 100%;
+  content: "";
+}
+
+.receiptHeader {
+  padding-bottom: 1rem;
+  text-align: center;
+}
+
+.receiptBrand {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin: 0 auto 0.4rem;
+  place-content: center;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  color: #6c283a;
+  font: 1.18rem Georgia, serif;
+}
+
+.receiptHeader h2 {
+  font-size: 1.05rem;
+  font-weight: 750;
+}
+
+.receiptHeader p,
+.details dt,
+.unitPrice {
+  color: #65535b;
+}
+
+.details,
+.items {
+  padding: 0.8rem 0;
+  border-top: 1px dashed #ad9e9d;
+}
+
+.details:last-child {
+  padding-bottom: 0;
+}
+
+.details > div,
+.items > li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-block: 0.2rem;
+}
+
+.details dt {
+  flex-shrink: 0;
+}
+
+.amount {
+  flex-shrink: 0;
+}
+
+.details dd,
+.amount {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.unitPrice {
+  padding-top: 0.15rem;
+  font-size: 0.73rem;
+}
+
+.details .total {
+  margin-top: 0.3rem;
+  font-weight: 750;
+}
+
+.total dt {
+  color: inherit;
+}
+
+.confirmation {
+  width: 100%;
+  margin-top: 0.85rem;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner,
+  .statusLabel,
+  .status svg { animation: none; }
+  .controls span:first-child { transition: none; }
+}
+
+@media print {
+  :global(body):has(.paper) > :not(:global(main)) {
+    display: none !important;
+  }
+
+  :global(main):has(.paper) {
+    padding: 0 !important;
+  }
+
+  :global(main):has(.paper) > div {
+    width: 100%;
+    max-width: none;
+    padding: 0;
+  }
+
+  .scene {
+    display: block;
+  }
+
+  .machine,
+  .confirmation,
+  .output::after,
+  .paper::after {
+    display: none !important;
+  }
+
+  .scene .output,
+  .scene .paper {
+    width: 100%;
+    max-width: 34rem;
+    margin: 0 auto;
+    overflow: visible;
+    visibility: visible !important;
+  }
+
+  .scene .paper {
+    color: #000;
+    background: none;
+    box-shadow: none;
+    transform: none !important;
+  }
+
+  .details > div,
+  .items > li {
+    break-inside: avoid;
+  }
+}

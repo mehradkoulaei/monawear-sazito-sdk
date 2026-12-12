@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { CategoryPage } from "@/components/products/category-page";
 import { ProductPage } from "@/components/products/product-page";
 import { CmsPageView } from "@/components/cms-page";
+import { siteConfig } from "@/config/site";
 import { ErrorState } from "@/components/state";
 import { resolveRoute } from "@/lib/sazito/services";
 import type { SP } from "@/lib/listing";
@@ -71,15 +72,19 @@ export default async function EntityPage({ params, searchParams }: Props) {
   const r = await resolveRoute(path);
   if (r.error) {
     if (r.error.status === 404) notFound();
-    return <ErrorState error={r.error} />;
+    return <ErrorState error={r.error} retryPath={path.startsWith("/product/") ? path : undefined} />;
   }
   const route = r.data;
   switch (route.entityType) {
     case "product":
-      return <ProductPage product={route.entity} productId={route.entityId} path={path} />;
+      return <ProductPage key={path} product={route.entity} productId={route.entityId} path={path} />;
     case "product_category":
       return <CategoryPage category={route.entity} categoryId={route.entityId} path={path} sp={sp} />;
     case "cms_page":
+      if (path === siteConfig.installmentGuidePath) {
+        const { InstallmentCalculator } = await import("@/components/checkout/installment-calculator");
+        return <CmsPageView page={route.entity}><InstallmentCalculator /></CmsPageView>;
+      }
       return <CmsPageView page={route.entity} />;
     case "blog_page":
       return <CmsPageView page={route.entity} blog />;

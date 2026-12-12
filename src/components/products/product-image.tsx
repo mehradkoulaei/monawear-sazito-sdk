@@ -5,7 +5,7 @@ import { ImageOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /** Real product image, or a neutral placeholder when Sazito returned none. */
-export function ProductImage({ src, alt, sizes, className, priority }: { src?: string; alt: string; sizes: string; className?: string; priority?: boolean }) {
+export function ProductImage({ src, alt, sizes, className, priority, imageId }: { src?: string; alt: string; sizes: string; className?: string; priority?: boolean; imageId?: number | string }) {
   if (!src) {
     return (
       <div className={cn("absolute inset-0 grid place-items-center bg-muted text-muted-foreground", className)}>
@@ -13,5 +13,5 @@ export function ProductImage({ src, alt, sizes, className, priority }: { src?: s
       </div>
     );
   }
-  return <Image src={src} alt={alt} fill sizes={sizes} priority={priority} loader={isProductImage(src) ? ({ src, width }) => productImageUrl(src, width) : undefined} className={cn("object-contain", className)} />;
+  return <Image data-product-image-id={imageId} data-product-image-src={imageId !== undefined ? src : undefined} src={src} alt={alt} fill sizes={sizes} priority={priority} loader={isProductImage(src) ? ({ src, width }) => productImageUrl(src, width) : undefined} className={cn("object-contain", className)} />;
 }

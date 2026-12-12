@@ -56,8 +56,8 @@ export function saveAddressCache(data: Partial<AddressValues>) {
 
 const toEn = (s: string) => s.replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
 
-export function AddressForm({ regions, emailOptional, defaults, busy, onSubmit }: {
-  regions: RegionWithCities[]; emailOptional: boolean; defaults?: Partial<AddressValues>; busy: boolean; onSubmit: (v: AddressValues) => void;
+export function AddressForm({ regions, emailOptional, defaults, busy, onSubmit, onRetryRegions }: {
+  regions: RegionWithCities[]; emailOptional: boolean; defaults?: Partial<AddressValues>; busy: boolean; onSubmit: (v: AddressValues) => void; onRetryRegions?: () => void;
 }) {
   const schema = React.useMemo(() => z.object({
     firstName: z.string().trim().min(1, "نام را وارد کنید").max(60),
@@ -166,12 +166,19 @@ export function AddressForm({ regions, emailOptional, defaults, busy, onSubmit }
             <Controller name="cityId" control={control} render={({ field }) => <AddressPicker id="cityId" label="شهر" options={cities} tehranFirst={regions.find((r) => r.id === regionId)?.name.trim() === "تهران"} value={Number(field.value) || 0} triggerRef={field.ref} disabled={!regionId || busy} error={errors.cityId?.message} onChange={field.onChange} />} />
             <div className="shipping-field"><Label htmlFor="postalCode">کد پستی *</Label><Input id="postalCode" inputMode="numeric" dir="ltr" autoComplete="postal-code" required maxLength={10} {...accessibility("postalCode")} {...register("postalCode")} /><Err n="postalCode" /></div>
           </div>
-          {!regions.length && (
+          {!regions.length && (onRetryRegions ? (
+            <div className="flex flex-wrap items-center gap-2 py-1 text-xs text-muted-foreground">
+              <span role="status">فهرست استان‌ها دریافت نشد.</span>
+              <button type="button" onClick={onRetryRegions} className="min-h-10 rounded px-2 font-semibold text-burgundy underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-burgundy">
+                دریافت دوبارهٔ استان‌ها
+              </button>
+            </div>
+          ) : (
             <p role="status" className="text-xs text-muted-foreground flex items-center gap-1.5 py-1">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin" aria-hidden="true" />
               <span>در حال دریافت فهرست استان‌ها…</span>
             </p>
-          )}
+          ))}
           <div className="shipping-field"><Label htmlFor="address">نشانی کامل *</Label><Textarea id="address" autoComplete="street-address" maxLength={500} required {...accessibility("address")} {...register("address")} /><Err n="address" /></div>
           <div className="shipping-field"><Label htmlFor="description">توضیحات (اختیاری)</Label><Input id="description" maxLength={500} {...accessibility("description")} {...register("description")} /><Err n="description" /></div>
         </section>

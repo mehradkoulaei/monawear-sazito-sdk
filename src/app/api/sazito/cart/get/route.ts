@@ -1,4 +1,5 @@
 import { defineRoute } from "@/lib/sazito/route";
+import { getSessionCart } from "@/lib/sazito/cart";
 
 export const GET = defineRoute({
   module: "cart",
@@ -6,5 +7,5 @@ export const GET = defineRoute({
   method: "GET",
   auth: "either",
   run: ({ client, opts }) =>
-    client.cart.get(opts),
+    getSessionCart(client, opts),
 });
