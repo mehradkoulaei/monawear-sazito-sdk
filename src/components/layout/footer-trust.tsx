@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 import { INSTALLMENT_PROVIDERS, InstallmentProviderMark } from "@/components/checkout/installment-provider-mark";
-import { PaymentGatewayMark } from "@/components/checkout/payment-gateway-mark";
 import { siteConfig } from "@/config/site";
 
 interface TrustItem {
@@ -18,7 +17,7 @@ const installmentLinks = {
   digipaypayment: siteConfig.installmentGuidePath,
 };
 
-function TrustLogo({ name }: { name: "enamad" | "torob" | "emalls" | "zarehbin" }) {
+function TrustLogo({ name }: { name: "enamad" | "zibal" | "zarinpal" | "torob" | "emalls" | "zarehbin" }) {
   return (
     <span className="grid size-11 place-items-center rounded-xl border border-border/70 bg-white">
       <Image src={`/images/trust/${name}.webp`} alt="" width={36} height={36} unoptimized loading="lazy" className="size-9 object-contain" />
@@ -39,7 +38,7 @@ const trustItems: TrustItem[] = [
     description: "درگاه پرداخت",
     href: "https://gateway.zibal.ir/trustMe/monawear.ir",
     label: "مشاهده تأییدیه درگاه پرداخت زیبال",
-    mark: <PaymentGatewayMark gateway="zibal" />,
+    mark: <TrustLogo name="zibal" />,
   },
   ...INSTALLMENT_PROVIDERS.map((provider) => ({
     name: provider.name,
@@ -53,7 +52,7 @@ const trustItems: TrustItem[] = [
     description: "درگاه پرداخت",
     href: "https://www.zarinpal.com/trustPage/monawear.ir",
     label: "مشاهده تأییدیه درگاه پرداخت زرین‌پال",
-    mark: <PaymentGatewayMark gateway="zarinpal" />,
+    mark: <TrustLogo name="zarinpal" />,
   },
   {
     name: "ترب",
