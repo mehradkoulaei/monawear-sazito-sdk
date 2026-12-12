@@ -1,8 +1,12 @@
 import { z } from "zod";
 import { defineRoute } from "@/lib/sazito/route";
 import { iranMobile, otpToken } from "@/lib/sazito/schemas";
+import { ACCOUNT_OTP_LENGTH } from "@/lib/account-otp";
 
-const schema = z.object({ mobilePhone: iranMobile, token: otpToken }).strict();
+const schema = z.object({
+  mobilePhone: iranMobile,
+  token: otpToken.pipe(z.string().length(ACCOUNT_OTP_LENGTH, "کد تأیید باید ۶ رقم باشد.")),
+}).strict();
 
 export const POST = defineRoute({
   module: "users",

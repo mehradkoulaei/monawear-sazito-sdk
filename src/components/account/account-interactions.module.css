@@ -1,0 +1,184 @@
+.access {
+  overflow: hidden;
+  border: 1px solid #e7dce1;
+  border-radius: 20px;
+  background: white;
+}
+
+.accessForm {
+  align-self: center;
+  min-width: 0;
+  padding: 24px;
+}
+
+.accessForm :is(input:not([type="hidden"])) {
+  border-radius: 8px;
+}
+
+.accessVisual {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .access {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  }
+
+  .accessForm {
+    padding: 40px;
+  }
+
+  .accessVisual {
+    display: block;
+    min-height: 380px;
+    background: #eaddd6 url("/images/brand/mona-lilac-pajamas-640.webp") center / cover no-repeat;
+  }
+}
+
+.password {
+  position: relative;
+}
+
+.passwordToggle {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: grid;
+  width: 44px;
+  place-items: center;
+  border-radius: 6px;
+  color: #776b70;
+}
+
+.passwordToggle:focus-visible,
+.wheel:focus-visible {
+  outline: 2px solid #681b2d;
+  outline-offset: -2px;
+}
+
+.passwordToggle svg {
+  grid-area: 1 / 1;
+}
+
+.passwordToggle svg:first-child,
+.password[data-visible="true"] .passwordToggle svg:last-child {
+  opacity: 0;
+  transform: scale(.78);
+}
+
+.password[data-visible="true"] .passwordToggle svg:first-child {
+  opacity: 1;
+  transform: none;
+}
+
+.otp {
+  width: 100%;
+  max-width: 320px;
+  margin-inline: auto;
+}
+
+.otpField {
+  position: relative;
+}
+
+.otpField input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font-size: 16px;
+  color: transparent;
+  caret-color: transparent;
+  -webkit-text-fill-color: transparent;
+  outline: none;
+}
+
+.otpField input::selection {
+  background: transparent;
+}
+
+.otpSlots {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(4px, 1.5vw, 8px);
+  pointer-events: none;
+}
+
+.otpCell {
+  display: grid;
+  min-width: 0;
+  height: 48px;
+  overflow: hidden;
+  place-items: center;
+  border: 1px solid #e7dce1;
+  border-radius: 8px;
+  background: #faf7f8;
+  color: #681b2d;
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.otpField[data-invalid] .otpCell {
+  border-color: #b42330;
+}
+
+.otpField:focus-within .otpCell[data-active] {
+  box-shadow: inset 0 0 0 2px #681b2d;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .passwordToggle svg {
+    transition: opacity 120ms ease-out, transform 120ms var(--mona-ease-out);
+  }
+
+  .otpDigit {
+    animation: digit-in 150ms var(--mona-ease-out) both;
+  }
+}
+
+@keyframes digit-in {
+  from { transform: translateY(40%); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.wheelFrame {
+  position: relative;
+}
+
+.wheelFrame::before {
+  position: absolute;
+  inset: 40px 0 auto;
+  height: 40px;
+  border: 1px solid #e7dce1;
+  border-radius: 8px;
+  background: #fbf5f7;
+  content: "";
+  pointer-events: none;
+}
+
+.wheel {
+  position: relative;
+  height: 120px;
+  overflow-y: auto;
+  padding-block: 40px;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  scroll-snap-type: y mandatory;
+  border-radius: 8px;
+}
+
+.wheelRow {
+  display: grid;
+  height: 40px;
+  place-items: center;
+  scroll-snap-align: center;
+  color: #776b70;
+  font-variant-numeric: tabular-nums;
+}
+
+.wheelRow[data-current] {
+  color: #681b2d;
+  font-weight: 700;
+}

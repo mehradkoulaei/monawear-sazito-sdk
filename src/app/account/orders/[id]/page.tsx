@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { OrderView } from "@/components/account/order-view";
 import { OrderFeedback } from "@/components/account/order-feedback";
 import { ErrorState } from "@/components/state";
@@ -19,14 +20,22 @@ export default async function OrderDetail({ params, searchParams }: { params: Pr
   const { id } = await params;
   const sp = await searchParams;
   const identifier = (Array.isArray(sp.identifier) ? sp.identifier[0] : sp.identifier) ?? "";
-  const [r, general] = await Promise.all([getMyOrder(id, identifier), getGeneral()]);
-  if (!r) redirect(`/account?next=/account/orders/${id}`);
+  const r = await getMyOrder(id, identifier);
+  if (!r || r.error?.status === 401) {
+    const next = `/account/orders/${encodeURIComponent(id)}${identifier ? `?identifier=${encodeURIComponent(identifier)}` : ""}`;
+    redirect(`/account?next=${encodeURIComponent(next)}`);
+  }
   if (r.error) return <ErrorState error={r.error} title="سفارش پیدا نشد" />;
   return (
     <div className="container max-w-3xl py-12">
       <h1 className="mb-8 text-3xl font-bold">جزئیات سفارش</h1>
       <OrderView order={r.data} />
-      {general.data?.settings?.tajrobe?.enabled && <OrderFeedback orderIdentifier={r.data.orderIdentifier} />}
+      <Suspense fallback={null}><OrderFeedbackSection orderIdentifier={r.data.orderIdentifier} /></Suspense>
     </div>
   );
+}
+
+async function OrderFeedbackSection({ orderIdentifier }: { orderIdentifier: string }) {
+  const general = await getGeneral();
+  return general.data?.settings?.tajrobe?.enabled ? <OrderFeedback orderIdentifier={orderIdentifier} /> : null;
 }

@@ -27,14 +27,31 @@ export function ProfileForm({ user }: { user: User }) {
       <div><Label htmlFor="pfn">نام</Label><Input id="pfn" value={f.firstName} onChange={(e) => setF({ ...f, firstName: e.target.value })} /></div>
       <div><Label htmlFor="pln">نام خانوادگی</Label><Input id="pln" value={f.lastName} onChange={(e) => setF({ ...f, lastName: e.target.value })} /></div>
       <div className="sm:col-span-2"><Label htmlFor="pem">ایمیل</Label><Input id="pem" type="email" dir="ltr" className="text-end" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></div>
-      <div className="sm:col-span-2 flex items-center gap-4"><Button type="submit" disabled={busy}>ذخیره</Button>{msg && <span className={msg.ok ? "text-sm text-emerald-700" : "text-sm text-destructive"}>{msg.text}</span>}</div>
+      <div className="sm:col-span-2 flex items-center gap-4"><Button type="submit" disabled={busy}>ذخیره</Button>{msg && <span role={msg.ok ? "status" : "alert"} className={msg.ok ? "text-sm text-emerald-700" : "text-sm text-destructive"}>{msg.text}</span>}</div>
     </form>
   );
 }
 
 export function LogoutButton() {
-  const router = useRouter();
+  const [busy, setBusy] = React.useState(false);
+  const [failed, setFailed] = React.useState(false);
+  const logout = async () => {
+    if (busy) return;
+    setBusy(true);
+    setFailed(false);
+    try {
+      const response = await fetch("/api/session/logout", { method: "POST" });
+      if (!response.ok) throw new Error("Logout failed");
+      window.location.replace("/");
+    } catch {
+      setFailed(true);
+      setBusy(false);
+    }
+  };
   return (
-    <Button variant="outline" onClick={async () => { await fetch("/api/session/logout", { method: "POST" }); router.push("/"); router.refresh(); window.location.reload(); }}>خروج از حساب</Button>
+    <div className="shrink-0 text-end">
+      <Button variant="outline" type="button" onClick={logout} disabled={busy}>{busy ? "در حال خروج…" : "خروج از حساب"}</Button>
+      {failed && <p role="alert" className="mt-2 text-xs text-destructive">خروج انجام نشد. دوباره تلاش کنید.</p>}
+    </div>
   );
 }

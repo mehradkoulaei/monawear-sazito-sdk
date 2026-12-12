@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { EmptyState, ErrorState } from "@/components/state";
+import { OrderPagePicker } from "@/components/account/order-page-picker";
 import { listMyOrders } from "@/lib/sazito/services";
 import { formatPrice } from "@/lib/utils";
 import type { SP } from "@/lib/listing";
@@ -17,9 +18,13 @@ export const metadata: Metadata = buildMetadata({
 
 export default async function OrdersPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
-  const page = Math.max(1, Number(Array.isArray(sp.page) ? sp.page[0] : sp.page) || 1);
+  const requestedPage = Number(Array.isArray(sp.page) ? sp.page[0] : sp.page);
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
   const r = await listMyOrders(page);
-  if (!r) redirect("/account?next=/account/orders");
+  if (!r || r.error?.status === 401) {
+    const next = page > 1 ? `/account/orders?page=${page}` : "/account/orders";
+    redirect(`/account?next=${encodeURIComponent(next)}`);
+  }
   if (r.error) return <ErrorState error={r.error} />;
   const orders = r.data.orders;
   const pages = Math.ceil(r.data.totalCount / 10);
@@ -38,7 +43,13 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
           ))}
         </ul>
       )}
-      {pages > 1 && <div className="mt-8 flex justify-center gap-2">{page > 1 && <Link className="border px-4 py-2 text-sm" href={`?page=${page - 1}`}>قبلی</Link>}{page < pages && <Link className="border px-4 py-2 text-sm" href={`?page=${page + 1}`}>بعدی</Link>}</div>}
+      {pages > 1 && (
+        <nav aria-label="صفحه‌بندی سفارش‌ها" className="mt-8 flex flex-wrap items-center justify-center gap-2">
+          {page > 1 && <Link className="rounded-lg border px-3 py-2.5 text-sm" href={`?page=${page - 1}`}>قبلی</Link>}
+          <OrderPagePicker key={page} page={Math.min(page, pages)} pages={pages} />
+          {page < pages && <Link className="rounded-lg border px-3 py-2.5 text-sm" href={`?page=${page + 1}`}>بعدی</Link>}
+        </nav>
+      )}
     </div>
   );
 }

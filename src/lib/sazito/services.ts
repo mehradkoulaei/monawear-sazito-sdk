@@ -129,8 +129,7 @@ export function getProductReviews(id: number, pageNumber = 1) {
 export async function getCurrentUser() {
   const jwt = await getJwt();
   if (!jwt) return null;
-  const r = await callAuthed("users.getCurrentUser", jwt, (c, o) => c.users.getCurrentUser(o));
-  return r.data ?? null;
+  return callAuthed("users.getCurrentUser", jwt, (c, o) => c.users.getCurrentUser(o));
 }
 export async function listMyOrders(pageNumber = 1) {
   const jwt = await getJwt();
@@ -145,11 +144,10 @@ export async function getMyOrder(id: string, identifier: string) {
 export async function getMyWallet() {
   const jwt = await getJwt();
   if (!jwt) return null;
-  const [balance, tx] = await Promise.all([
-    callAuthed("wallet.getBalance", jwt, (c, o) => c.wallet.getBalance(o)),
-    callAuthed("wallet.listTransactions", jwt, (c, o) => c.wallet.listTransactions({ pageSize: 20 }, o)),
-  ]);
-  return { balance, tx };
+  return {
+    balance: callAuthed("wallet.getBalance", jwt, (c, o) => c.wallet.getBalance(o)),
+    transactions: callAuthed("wallet.listTransactions", jwt, (c, o) => c.wallet.listTransactions({ pageSize: 20 }, o)),
+  };
 }
 
 import { sanitizeHtml } from "@/lib/sanitize";
