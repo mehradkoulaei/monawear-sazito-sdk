@@ -92,7 +92,7 @@ export function ProductCard({
             <div className="product-card-prices flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
               <span className="text-xs md:text-sm font-semibold text-burgundy">{formatPrice(s.price)}</span>
               {s.originalPrice && s.discount > 0 && (
-                <span className="text-[11px] md:text-xs text-muted-foreground/70 line-through">
+                <span className="text-[11px] md:text-xs text-muted-foreground line-through">
                   {formatPrice(s.originalPrice)}
                 </span>
               )}
@@ -135,7 +135,7 @@ export function ProductCard({
             </button>
           </CartQuantityAction>
         ) : (
-          <div className="mt-2.5 flex h-9 md:h-10 w-full items-center justify-center rounded-lg border border-border/40 bg-muted/20 px-2 text-xs font-medium text-muted-foreground/60 select-none">
+          <div className="mt-2.5 flex h-9 md:h-10 w-full items-center justify-center rounded-lg border border-border/40 bg-muted/20 px-2 text-xs font-medium text-muted-foreground select-none">
             <span>ناموجود</span>
           </div>
         )}

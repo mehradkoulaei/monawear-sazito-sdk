@@ -292,7 +292,7 @@ export function QuickViewModal({ product, open, onOpenChange }: QuickViewModalPr
                     <span className="rounded-full bg-burgundy px-2 py-0.5 text-[10px] md:text-[11px] font-semibold text-white shadow-2xs">
                       %{formatNumber(pct)} تخفیف
                     </span>
-                    <span className="text-[11px] md:text-xs text-muted-foreground/70 line-through tabular-nums">
+                    <span className="text-[11px] md:text-xs text-muted-foreground line-through tabular-nums">
                       {formatPrice(originalPrice)}
                     </span>
                   </div>

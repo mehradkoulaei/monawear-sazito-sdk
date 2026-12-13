@@ -11,7 +11,7 @@ interface Props {
 /** Deliver precompressed local WebP assets with their responsive variants. */
 export function BannerImage({ src, alt, sizes, priority, preload, className }: Props) {
   const portrait = src.includes("soft-edit");
-  const widths = portrait ? [480, 800, 1120] : src.includes("category-") ? [320, 480, 800, 1200] : [640, 960, 1440];
+  const widths = portrait ? [480, 800, 1120] : src.includes("category-") ? [320, 480, 800, 1200] : [480, 640, 768, 960, 1440];
   const largest = widths[widths.length - 1];
   return <img src={src} srcSet={widths.map((width) => `${src.replace(/-\d+\.webp$/, `-${width}.webp`)} ${width}w`).join(", ")}
     alt={alt} width={largest} height={portrait ? largest * 1.25 : src.includes("category-") ? largest * 2 / 3 : largest * 3 / 4}

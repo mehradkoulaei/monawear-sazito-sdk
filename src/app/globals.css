@@ -973,7 +973,7 @@ body:has([data-product-flight-ready]) [data-store-route-loading] {
   .pdp-taxonomy-features>div:nth-child(odd) { background:#faf7f8; }
   .pdp-taxonomy-features dt { color:#776b70; }
   .pdp-taxonomy-features dd { margin:0; }
-  .pdp-sku { margin-top:20px; color:#8a7c81; font-size:11px; }
+  .pdp-sku { margin-top:20px; color:hsl(var(--muted-foreground)); font-size:11px; }
   .order-summary { background:#faf7f8; border-top:3px solid #681b2d; }
   .shopping-page>h1 { color:#681b2d; padding-bottom:20px; border-bottom:1px solid #eee5e8; }
   .site-footer { border-top:1px solid #e7dce1; padding-bottom:0; }

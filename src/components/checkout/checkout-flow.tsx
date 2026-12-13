@@ -21,6 +21,7 @@ import type {
   ApplicableShippingMethods, Cart, GeneralInfo, Invoice, PaymentAction, PaymentMethod, Payment, RegionWithCities, ShippingAddress, User, Wallet,
 } from "@sazito/client-sdk";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/state";
 import { siteConfig } from "@/config/site";
 import { INSTALLMENT_COUNT } from "@/lib/installments";
 import { INSTALLMENT_PROVIDERS, InstallmentProviderMark } from "./installment-provider-mark";
@@ -327,7 +328,7 @@ export function CheckoutFlow({ loggedIn }: { loggedIn: boolean }) {
 
   // ---- render ----
   if (cart === null)
-    return <div className="py-20 text-center"><p className="mb-4 text-muted-foreground">سبد خرید شما خالی است.</p><Button asChild variant="outline"><Link href="/search">ادامه خرید</Link></Button></div>;
+    return <EmptyState title="سبد خرید شما خالی است" cta="ادامه خرید" />;
 
   const idx = STEPS.findIndex((s) => s.id === step);
   const backStep = step === "address" ? null : step === "payment" && invoice?.needsShipping ? "shipping" : "address";

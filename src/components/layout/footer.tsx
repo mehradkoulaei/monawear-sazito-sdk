@@ -28,8 +28,9 @@ export async function Footer() {
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-12 lg:gap-8">
           {/* Brand & Store Bio */}
           <div className="sm:col-span-2 lg:col-span-5">
-            <Link href="/" aria-label={siteConfig.name} className="mb-3 inline-flex">
+            <Link href="/" className="mb-3 inline-flex">
               <Brand />
+              <span className="sr-only">{siteConfig.name}</span>
             </Link>
             <h2 className="text-xl font-bold text-burgundy text-balance">
               {siteConfig.name}
@@ -173,7 +174,7 @@ export async function Footer() {
                 )}
               </div>
 
-              <p className="pt-1 text-[11px] leading-5 text-muted-foreground/80 text-pretty">
+              <p className="pt-1 text-[11px] leading-5 text-muted-foreground text-pretty">
                 همراهی در انتخاب سایز و پاسخگویی به سوالات شما در روزهای کاری
               </p>
             </div>
@@ -194,7 +195,7 @@ export async function Footer() {
             className="group inline-flex items-center gap-1.5 transition-opacity hover:opacity-90"
             aria-label="قدرت‌گرفته از سازیتو"
           >
-            <span className="font-medium text-muted-foreground/80">قدرت‌گرفته از</span>
+            <span className="font-medium text-muted-foreground">قدرت‌گرفته از</span>
             <span className="font-bold tracking-tight bg-gradient-to-r from-[#7452E7] via-[#EC4899] to-[#F5BA55] bg-clip-text text-transparent transition-all group-hover:brightness-110">
               سازیتو
             </span>

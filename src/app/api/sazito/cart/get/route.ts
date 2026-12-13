@@ -6,6 +6,8 @@ export const GET = defineRoute({
   operation: "get",
   method: "GET",
   auth: "either",
-  run: ({ client, opts }) =>
-    getSessionCart(client, opts),
+  run: async ({ client, opts }) =>
+    client.getCredentialsManager().getCartCredentials()?.identifier
+      ? getSessionCart(client, opts)
+      : { data: null },
 });

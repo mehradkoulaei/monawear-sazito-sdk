@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import dns from "node:dns";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { isProductImage, PRODUCT_IMAGE_WIDTHS } from "@/lib/product-image-url";
+import { isProductImage, PRODUCT_IMAGE_VERSION, PRODUCT_IMAGE_WIDTHS } from "@/lib/product-image-url";
 import { watermarkProduct } from "@/lib/watermark";
 
 // Ensure reliable DNS resolution for Iranian CDN hosts (avoiding Cloudflare SERVFAIL for arvancdn.ir)
@@ -13,7 +13,7 @@ try {
 }
 
 export const runtime = "nodejs";
-const directory = path.join(process.cwd(), ".image-cache", "mona-v2");
+const directory = path.join(process.cwd(), ".image-cache", `mona-v${PRODUCT_IMAGE_VERSION}`);
 const pending = new Map<string, Promise<Buffer>>();
 const MAX_BYTES = 8 * 1024 * 1024;
 let active = 0;
@@ -54,8 +54,8 @@ export async function GET(request: Request) {
   const src = query.get("src") || "";
   const width = Number(query.get("w") || 768);
   if (!isProductImage(src) || !(PRODUCT_IMAGE_WIDTHS as readonly number[]).includes(width)) return new Response("Invalid image request", { status: 400 });
-  const key = createHash("sha256").update(`mona-v2:${src}:${width}`).digest("hex");
-  const headers = { "Content-Type": "image/webp", "X-Content-Type-Options": "nosniff", "X-Mona-Watermark": "embedded-v2", "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800", ETag: `"${key}"` };
+  const key = createHash("sha256").update(`mona-v${PRODUCT_IMAGE_VERSION}:${src}:${width}`).digest("hex");
+  const headers = { "Content-Type": "image/webp", "X-Content-Type-Options": "nosniff", "X-Mona-Watermark": `embedded-v${PRODUCT_IMAGE_VERSION}`, "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800", ETag: `"${key}"` };
   try {
     const data = await readFile(path.join(directory, key + ".webp"));
     if (request.headers.get("if-none-match") === headers.ETag) return new Response(null, { status: 304, headers });

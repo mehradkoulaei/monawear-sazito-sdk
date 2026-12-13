@@ -1,4 +1,5 @@
 /** Only store photography on Sazito's verified image CDN enters the watermark pipeline. */
+export const PRODUCT_IMAGE_VERSION = 4;
 export const PRODUCT_IMAGE_WIDTHS = [64, 96, 160, 256, 384, 640, 768, 960, 1200, 1440] as const;
 export function isProductImage(src: string): boolean {
   try {
@@ -9,5 +10,5 @@ export function isProductImage(src: string): boolean {
 export function productImageUrl(src: string, width = 768): string {
   if (!isProductImage(src)) return src; // Local derivatives and third-party imagery are never marked twice.
   const size = PRODUCT_IMAGE_WIDTHS.find((w) => w >= width) ?? 1440;
-  return `/api/media/product?src=${encodeURIComponent(src)}&w=${size}&v=2`;
+  return `/api/media/product?src=${encodeURIComponent(src)}&w=${size}&v=${PRODUCT_IMAGE_VERSION}`;
 }

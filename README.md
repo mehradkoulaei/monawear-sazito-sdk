@@ -1,12 +1,12 @@
 # Mona Wear Storefront SDK
 
-A modern, high-performance headless e-commerce storefront for Mona Wear, built with **Next.js 15 (App Router)**, **TypeScript**, **Tailwind CSS**, and integrated with the **Sazito Client SDK**.
+A modern, high-performance headless e-commerce storefront for Mona Wear, built with **Next.js 16 (App Router)**, **TypeScript**, **Tailwind CSS**, and integrated with the **Sazito Client SDK**.
 
 ---
 
 ## 🌟 Key Features
 
-- **Modern Architecture**: Decoupled headless storefront powered by Next.js 15 App Router and React 19.
+- **Modern Architecture**: Decoupled headless storefront powered by Next.js 16 App Router and React 19.
 - **Backend-for-Frontend (BFF)**: Secure server-side proxy layer ensuring upstream credentials and JWT tokens are protected via `HttpOnly` cookies.
 - **Full RTL & Typography**: Native Persian typography and responsive RTL layouts powered by the Vazirmatn font.
 - **Interactive Size Guide**: Built-in smart size calculator tailored for lingerie and fashion apparel to enhance conversion and minimize returns.
@@ -17,7 +17,7 @@ A modern, high-performance headless e-commerce storefront for Mona Wear, built w
 
 ## 🛠️ Tech Stack
 
-- **Framework**: [Next.js 15](https://nextjs.org/) (App Router, Server Components)
+- **Framework**: [Next.js 16](https://nextjs.org/) (App Router, Server Components)
 - **Library**: [React 19](https://react.dev/)
 - **Styling**: [Tailwind CSS](https://tailwindcss.com/) with [Radix UI](https://www.radix-ui.com/)
 - **Language**: [TypeScript](https://www.typescriptlang.org/)
@@ -30,7 +30,7 @@ A modern, high-performance headless e-commerce storefront for Mona Wear, built w
 
 ### Prerequisites
 
-- Node.js 20.x or later
+- Node.js 24 or later
 - npm or yarn
 
 ### Installation

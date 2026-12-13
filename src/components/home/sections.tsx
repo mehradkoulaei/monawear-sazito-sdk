@@ -48,7 +48,7 @@ export function CategoryTiles({ nodes }: { nodes: CategoryTreeNode[] }) {
                 <BannerImage
                   src={collection.image}
                   alt={`تصویر تبلیغاتی مجموعهٔ ${collection.name} پوشاک مونا`}
-                  sizes="(max-width: 767px) 50vw, 25vw"
+                  sizes="(max-width: 767px) calc((100vw - 66px) / 2), (max-width: 1023px) calc((100vw - 120px) / 4), (max-width: 1319px) calc((100vw - 154px) / 4), 292px"
                 />
               </div>
               <div className="category-label">

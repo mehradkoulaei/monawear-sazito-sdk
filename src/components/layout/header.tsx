@@ -45,8 +45,9 @@ export function Header({ menu, shopName }: Props) {
   React.useEffect(() => () => clearTimeout(closeTimer.current), []);
 
   const Logo = (
-    <Link href="/" className="flex items-center" aria-label={shopName}>
+    <Link href="/" className="flex items-center">
       <Brand />
+      <span className="sr-only">{shopName}</span>
     </Link>
   );
 

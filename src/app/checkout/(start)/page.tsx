@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { CheckoutFlow } from "@/components/checkout/checkout-flow";
-import { getJwt } from "@/lib/sazito/services";
+import { cookies } from "next/headers";
+import { EmptyState } from "@/components/state";
+import { COOKIES } from "@/lib/sazito/session";
 import { buildMetadata } from "@/lib/metadata";
 
 export const dynamic = "force-dynamic";
@@ -12,12 +14,14 @@ export const metadata: Metadata = buildMetadata({
 });
 
 export default async function CheckoutPage() {
-  const jwt = await getJwt();
+  const session = await cookies();
 
   return (
     <div className="shopping-page container py-8">
       <h1 className="mb-8 text-3xl font-bold">ثبت سفارش</h1>
-      <CheckoutFlow loggedIn={!!jwt} />
+      {session.get(COOKIES.cart)?.value
+        ? <CheckoutFlow loggedIn={!!session.get(COOKIES.auth)?.value} />
+        : <EmptyState title="سبد خرید شما خالی است" cta="ادامه خرید" />}
     </div>
   );
 }

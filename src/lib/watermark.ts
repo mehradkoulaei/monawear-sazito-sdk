@@ -1,8 +1,41 @@
-import sharp from 'sharp';
-/** The mark is baked into WebP pixels, rather than a removable HTML overlay. */
-export async function watermarkProduct(source:Buffer,width:number){
- const {data,info}=await sharp(source,{limitInputPixels:40_000_000}).rotate().resize({width,withoutEnlargement:true}).toBuffer({resolveWithObject:true});
- const w=info.width,h=info.height,font=w<256?Math.max(4,Math.round(w*.04)):Math.round(w*.024),margin=Math.round(w*.035),labelWidth=Math.round(w*.38),labelHeight=Math.round(font*2.4),label=w<256?'MONA':'MONA · monawear.ir';
- const mark=Buffer.from(`<svg width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg"><text x="${w/2}" y="${h*.68}" text-anchor="middle" font-family="Georgia,serif" font-size="${Math.round(w*.09)}" letter-spacing="${Math.round(w*.013)}" fill="#fff" fill-opacity=".28" stroke="#681b2d" stroke-opacity=".13" stroke-width=".7">MONA</text><rect x="${w-margin-labelWidth}" y="${h-margin-labelHeight}" width="${labelWidth}" height="${labelHeight}" rx="${font*.45}" fill="white" fill-opacity=".82"/><text x="${w-margin-labelWidth/2}" y="${h-margin-labelHeight/2+font*.34}" text-anchor="middle" font-family="Georgia,serif" font-size="${font}" fill="#681b2d">${label}</text></svg>`);
- return sharp(data).composite([{input:mark}]).webp({quality:width<=384?76:82,effort:4}).toBuffer();
+import sharp from "sharp";
+
+// Outlined Tinos lettering keeps the original serif treatment independent of server fonts.
+const centerWordmark = { height: 20.65, path: "M12.05 20.35H11.52L4.16 3.05V19.15L6.86 19.55V20.35H0V19.55L2.58 19.15V1.41L0 1.02V0.23H6.09L12.64 15.53L19.78 0.23H25.54V1.02L22.96 1.41V19.15L25.54 19.55V20.35H17.38V19.55L20.08 19.15V3.05ZM33.24 10.26Q33.24 15.11 34.86 17.29Q36.48 19.46 39.93 19.46Q43.37 19.46 45 17.29Q46.64 15.11 46.64 10.26Q46.64 5.45 45.01 3.32Q43.38 1.2 39.93 1.2Q36.46 1.2 34.85 3.32Q33.24 5.45 33.24 10.26ZM30.1 10.26Q30.1 0 39.93 0Q44.79 0 47.28 2.6Q49.77 5.21 49.77 10.26Q49.77 15.4 47.25 18.02Q44.73 20.65 39.93 20.65Q35.14 20.65 32.62 18.03Q30.1 15.41 30.1 10.26ZM70.77 1.41 68.07 1.02V0.23H74.92V1.02L72.34 1.41V20.35H70.89L58.48 2.25V19.15L61.18 19.55V20.35H54.32V19.55L56.9 19.15V1.41L54.32 1.02V0.23H60.41L70.77 15.13ZM84.95 19.55V20.35H78.33V19.55L80.61 19.15L87.47 0.06H90.32L97.45 19.15L100 19.55V20.35H91.49V19.55L94.19 19.15L92.2 13.34H84.27L82.25 19.15ZM88.18 2.22 84.72 11.99H91.73Z" };
+const compactLabel = { height: 20.39, path: "M12.55 20.09H11.74L4.4 3.3V18.61L7.07 19.01V20.09H0V19.01L2.55 18.61V1.69L0 1.3V0.22H7.81L13.48 13.29L19.28 0.22H27.25V1.3L24.7 1.69V18.61L27.25 19.01V20.09H17.37V19.01L20.03 18.61V3.3ZM36.08 10.13Q36.08 14.86 37.38 16.88Q38.67 18.91 41.49 18.91Q44.29 18.91 45.58 16.88Q46.88 14.85 46.88 10.13Q46.88 5.44 45.58 3.47Q44.29 1.5 41.49 1.5Q38.67 1.5 37.38 3.47Q36.08 5.44 36.08 10.13ZM31.16 10.13Q31.16 0 41.49 0Q46.58 0 49.19 2.57Q51.8 5.14 51.8 10.13Q51.8 15.19 49.16 17.79Q46.53 20.39 41.49 20.39Q36.46 20.39 33.81 17.8Q31.16 15.2 31.16 10.13ZM71.95 1.69 69.28 1.3V0.22H76.35V1.3L73.8 1.69V20.09H72.07L59.82 4.12V18.61L62.48 19.01V20.09H55.42V19.01L57.96 18.61V1.69L55.42 1.3V0.22H62.22L71.95 12.92ZM84.65 19.01V20.09H78.6V19.01L80.09 18.61L87.15 0.06H91.45L98.49 18.61L100 19.01V20.09H91.15V19.01L93.45 18.61L91.55 13.47H83.92L82.1 18.61ZM87.81 3.05 84.53 11.84H90.99Z" };
+const fullLabel = { height: 7.24, path: "M4.23 7.09H3.95L1.48 1.44V6.6L2.38 6.73V7.09H0V6.73L0.86 6.6V0.89L0 0.76V0.4H2.63L4.54 4.8L6.5 0.4H9.18V0.76L8.32 0.89V6.6L9.18 6.73V7.09H5.85V6.73L6.75 6.6V1.44ZM11.84 3.74Q11.84 5.33 12.28 6.01Q12.72 6.69 13.66 6.69Q14.61 6.69 15.04 6.01Q15.48 5.33 15.48 3.74Q15.48 2.16 15.04 1.49Q14.61 0.83 13.66 0.83Q12.72 0.83 12.28 1.49Q11.84 2.16 11.84 3.74ZM10.18 3.74Q10.18 0.32 13.66 0.32Q15.38 0.32 16.26 1.19Q17.14 2.06 17.14 3.74Q17.14 5.44 16.25 6.32Q15.36 7.19 13.66 7.19Q11.97 7.19 11.08 6.32Q10.18 5.45 10.18 3.74ZM23.61 0.89 22.72 0.76V0.4H25.1V0.76L24.24 0.89V7.09H23.65L19.53 1.71V6.6L20.42 6.73V7.09H18.04V6.73L18.9 6.6V0.89L18.04 0.76V0.4H20.33L23.61 4.68ZM27.58 6.73V7.09H25.54V6.73L26.04 6.6L28.42 0.34H29.87L32.24 6.6L32.75 6.73V7.09H29.77V6.73L30.54 6.6L29.91 4.86H27.33L26.72 6.6ZM28.64 1.35 27.54 4.31H29.72ZM37.5 4.54Q37.16 4.54 36.92 4.3Q36.67 4.06 36.67 3.71Q36.67 3.37 36.91 3.13Q37.15 2.89 37.5 2.89Q37.85 2.89 38.09 3.13Q38.33 3.36 38.33 3.71Q38.33 4.06 38.09 4.3Q37.85 4.54 37.5 4.54ZM44.35 2.81 44.69 2.64Q45.39 2.28 45.95 2.28Q46.78 2.28 47.06 2.89Q48.09 2.28 48.79 2.28Q50.06 2.28 50.06 3.66V6.65L50.53 6.76V7.09H48.2V6.76L48.62 6.65V3.85Q48.62 3.43 48.45 3.2Q48.29 2.97 47.96 2.97Q47.59 2.97 47.16 3.18Q47.21 3.38 47.21 3.66V6.65L47.68 6.76V7.09H45.35V6.76L45.77 6.65V3.85Q45.77 3.43 45.61 3.2Q45.45 2.97 45.12 2.97Q44.79 2.97 44.36 3.16V6.65L44.79 6.76V7.09H42.46V6.76L42.92 6.65V2.85L42.46 2.73V2.4H44.28ZM55.64 4.72Q55.64 5.99 55.09 6.59Q54.55 7.19 53.44 7.19Q52.36 7.19 51.83 6.58Q51.3 5.97 51.3 4.72Q51.3 3.48 51.84 2.88Q52.38 2.28 53.48 2.28Q54.59 2.28 55.11 2.9Q55.64 3.52 55.64 4.72ZM54.17 4.72Q54.17 3.62 54.01 3.2Q53.85 2.78 53.45 2.78Q53.07 2.78 52.92 3.19Q52.77 3.59 52.77 4.72Q52.77 5.88 52.92 6.29Q53.07 6.69 53.45 6.69Q53.84 6.69 54.01 6.26Q54.17 5.83 54.17 4.72ZM58.4 2.81 58.74 2.64Q59.44 2.28 60 2.28Q61.3 2.28 61.3 3.66V6.65L61.77 6.76V7.09H59.44V6.76L59.86 6.65V3.85Q59.86 3.43 59.68 3.2Q59.5 2.97 59.17 2.97Q58.79 2.97 58.41 3.14V6.65L58.84 6.76V7.09H56.51V6.76L56.97 6.65V2.85L56.51 2.73V2.4H58.33ZM64.86 2.3Q66.62 2.3 66.62 3.59V6.65L67.09 6.76V7.09H65.36L65.25 6.73Q64.86 7 64.55 7.1Q64.23 7.19 63.91 7.19Q62.46 7.19 62.46 5.8Q62.46 5.27 62.68 4.95Q62.89 4.63 63.3 4.48Q63.7 4.33 64.57 4.31L65.18 4.29V3.61Q65.18 2.76 64.48 2.76Q64.06 2.76 63.54 3.02L63.35 3.6H63.03V2.47Q63.78 2.36 64.13 2.33Q64.49 2.3 64.86 2.3ZM65.18 4.74 64.76 4.75Q64.27 4.77 64.09 5.01Q63.9 5.24 63.9 5.77Q63.9 6.19 64.05 6.39Q64.2 6.59 64.44 6.59Q64.78 6.59 65.18 6.42ZM71.82 2.87 72.9 5.54 73.81 2.85 73.26 2.73V2.4H74.78V2.73L74.42 2.83L72.85 7.19H72.24L71.17 4.56L70.1 7.19H69.5L67.83 2.85L67.48 2.73V2.4H69.81V2.73L69.25 2.86L70.25 5.54L71.34 2.87ZM77.51 2.29Q78.47 2.29 78.89 2.8Q79.32 3.31 79.32 4.38V4.79H76.86V4.87Q76.86 5.61 76.98 5.93Q77.1 6.24 77.37 6.41Q77.64 6.57 78.11 6.57Q78.55 6.57 79.22 6.43V6.81Q78.94 6.97 78.5 7.08Q78.07 7.19 77.65 7.19Q76.5 7.19 75.95 6.59Q75.4 5.99 75.4 4.72Q75.4 3.49 75.92 2.89Q76.45 2.29 77.51 2.29ZM77.46 2.79Q77.16 2.79 77.01 3.12Q76.86 3.44 76.86 4.26H77.95Q77.95 3.59 77.91 3.32Q77.86 3.05 77.76 2.92Q77.65 2.79 77.46 2.79ZM82.52 2.3Q84.28 2.3 84.28 3.59V6.65L84.75 6.76V7.09H83.03L82.92 6.73Q82.53 7 82.21 7.1Q81.9 7.19 81.58 7.19Q80.12 7.19 80.12 5.8Q80.12 5.27 80.34 4.95Q80.55 4.63 80.96 4.48Q81.36 4.33 82.23 4.31L82.84 4.29V3.61Q82.84 2.76 82.15 2.76Q81.73 2.76 81.21 3.02L81.02 3.6H80.69V2.47Q81.44 2.36 81.8 2.33Q82.15 2.3 82.52 2.3ZM82.84 4.74 82.42 4.75Q81.94 4.77 81.75 5.01Q81.56 5.24 81.56 5.77Q81.56 6.19 81.71 6.39Q81.86 6.59 82.1 6.59Q82.44 6.59 82.84 6.42ZM87.42 3.37Q87.96 2.78 88.38 2.51Q88.81 2.25 89.17 2.25H89.44V3.96H89.16L88.86 3.33Q88.55 3.33 88.15 3.47Q87.75 3.61 87.44 3.79V6.65L88.2 6.76V7.09H85.39V6.76L86 6.65V2.85L85.39 2.73V2.4H87.36ZM91.14 7.24Q90.8 7.24 90.56 7Q90.31 6.76 90.31 6.41Q90.31 6.07 90.55 5.82Q90.79 5.58 91.14 5.58Q91.49 5.58 91.73 5.82Q91.97 6.06 91.97 6.41Q91.97 6.75 91.73 7Q91.49 7.24 91.14 7.24ZM94.81 6.65 95.32 6.76V7.09H92.86V6.76L93.36 6.65V2.85L92.89 2.73V2.4H94.81ZM93.32 0.76Q93.32 0.44 93.54 0.22Q93.77 0 94.08 0Q94.4 0 94.63 0.22Q94.85 0.44 94.85 0.76Q94.85 1.08 94.63 1.31Q94.41 1.53 94.08 1.53Q93.76 1.53 93.54 1.31Q93.32 1.09 93.32 0.76ZM97.98 3.37Q98.52 2.78 98.95 2.51Q99.38 2.25 99.73 2.25H100V3.96H99.72L99.43 3.33Q99.11 3.33 98.71 3.47Q98.31 3.61 98.01 3.79V6.65L98.76 6.76V7.09H95.96V6.76L96.57 6.65V2.85L95.96 2.73V2.4H97.93Z" };
+
+export async function watermarkProduct(source: Buffer, width: number) {
+  const { data, info } = await sharp(source, { limitInputPixels: 40_000_000 })
+    .rotate()
+    .resize({ width, withoutEnlargement: true })
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const { width: w, height: h, channels } = info;
+
+  // Product cards and galleries center-crop at 3:4 and 4:5, respectively.
+  const safeWidth = Math.min(w, h * 3 / 4);
+  const safeHeight = Math.min(h, w * 5 / 4);
+  const inset = safeWidth * 0.032;
+  const compact = safeWidth < 320;
+  const label = compact ? compactLabel : fullLabel;
+  const labelWidth = safeWidth * (compact ? 0.21 : 0.39);
+  const labelScale = (labelWidth - inset * 1.5) / 100;
+  const labelHeight = label.height * labelScale + inset * 0.86;
+  const centerWidth = safeWidth * 0.34;
+  const centerScale = centerWidth / 100;
+
+  const mark = Buffer.from(`<svg width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg">
+    <path d="${centerWordmark.path}" transform="translate(${(w - centerWidth) / 2} ${h / 2 + safeHeight * 0.15 - centerWordmark.height * centerScale / 2}) scale(${centerScale})"
+      fill="white" fill-opacity=".16" stroke="#681b2d" stroke-opacity=".11" stroke-width=".65"/>
+    <g transform="translate(${(w + safeWidth) / 2 - inset - labelWidth} ${(h + safeHeight) / 2 - inset - labelHeight})">
+      <rect width="${labelWidth}" height="${labelHeight}" rx="${labelHeight * 0.21}" fill="white" fill-opacity=".88"/>
+      <path d="${label.path}" transform="translate(${inset * 0.75} ${inset * 0.43}) scale(${labelScale})" fill="#681b2d"/>
+    </g>
+  </svg>`);
+
+  return sharp(data, { raw: { width: w, height: h, channels } })
+    .composite([{ input: mark }])
+    .webp({ quality: width <= 384 ? 76 : 82, effort: 3 })
+    .toBuffer();
 }

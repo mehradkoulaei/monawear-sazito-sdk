@@ -171,6 +171,9 @@ export function ProductExperience({ product, productDetails, productId, path, fo
       gallery.scrollTo({ left: gallery.clientWidth * index, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     }
   };
+  const gallerySizes = images.length === 1
+    ? "(max-width:767px) calc(100vw - 28px), (max-width:1023px) 48vw, (max-width:1319px) 54vw, 700px"
+    : "(max-width:767px) calc(100vw - 28px), (max-width:1023px) 48vw, (max-width:1319px) 27vw, 344px";
   const openImage = (index: number) => { setIdx(index); setLightbox(true); };
 
   return (
@@ -187,7 +190,7 @@ export function ProductExperience({ product, productDetails, productId, path, fo
             <div key={image.id} className="pdp-gallery-cell">
               <button type="button" className="pdp-gallery-image" onClick={() => openImage(i)}
                 aria-label={`بزرگ‌نمایی تصویر ${formatNumber(i + 1)} از ${formatNumber(images.length)}: ${product.name}`}>
-                <ProductImage imageId={image.id} src={image.url} alt={image.alt || product.name} sizes="(max-width:767px) calc(100vw - 28px), (min-width:1024px) 28vw, 100vw" priority={i === 0} />
+                <ProductImage imageId={image.id} src={image.url} alt={image.alt || product.name} sizes={gallerySizes} priority={i === 0} />
               </button>
             </div>
           ))}

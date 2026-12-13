@@ -48,7 +48,10 @@ export function ProductListing({
           cta="پاک کردن همه فیلترها"
         />
       ) : (
-        <ProductGrid products={products} />
+        <section aria-labelledby="product-listing-title">
+          <h2 id="product-listing-title" className="sr-only">محصولات</h2>
+          <ProductGrid products={products} />
+        </section>
       )}
 
       <Pagination page={page} total={total} pageSize={PAGE_SIZE} basePath={basePath} sp={sp} />
